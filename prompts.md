@@ -23,6 +23,12 @@ tests on both sides.
   PaperScout backend was running: RunBoard's backend was also on port 8000 and answered
   with a 404. PaperScout now uses port 8020, and the frontend treats any answer that is
   not PaperScout's health reply as "not running", with a test for the 404 case.
+- **Visual style.** Prompt: "copy the UI style from this website" (an academic-writing
+  blog). Claude read the page's computed styles and copied the look only, not the logo or
+  name: Epilogue headings (weight 500, slightly tight letter spacing), Pontano Sans body
+  text, charcoal `#2F2E30` on white, a purple accent `#7237EB`, pill-shaped badges and a
+  large centred heading. The tokens are in `frontend/src/index.css`. The reference site has
+  no dark mode, so the dark styles from the first version were removed.
 - `npm audit` reports 6 high-severity issues, all from one ReDoS advisory in `picomatch`
   (GHSA-fc5q-39xc-vjpf), which Vite and Vitest use. The advisory covers every version, so
   there is no fix to install yet. It affects the dev tools only, not the built page.
