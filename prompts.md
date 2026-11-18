@@ -32,3 +32,34 @@ tests on both sides.
 - `npm audit` reports 6 high-severity issues, all from one ReDoS advisory in `picomatch`
   (GHSA-fc5q-39xc-vjpf), which Vite and Vitest use. The advisory covers every version, so
   there is no fix to install yet. It affects the dev tools only, not the built page.
+
+## Week 1, step 2: model interface (18 November 2026)
+
+**Prompt:** "Start step 2": one model interface with two providers, Groq and Ollama, each
+able to stand in for the other.
+
+**What came back:** `backend/llm/`, a small package that does not import Django:
+
+- `ChatProvider`: one class for both providers, because both speak OpenAI's
+  chat-completions format. Every failure becomes a `ModelError` with a kind (`auth`,
+  `rate_limit`, `unavailable`, `timeout`, `model_missing`, `bad_request`, `bad_response`)
+  and a message that says what to do, for example "Run: ollama pull qwen2.5:3b".
+- `ModelClient`: tries the providers in order. It fails over only for problems another
+  provider can fix, and records which providers it skipped so a trace can show it later.
+- `python manage.py check_models --failover`: a live check of each provider.
+- 34 new tests, all against `httpx.MockTransport`, so they run offline.
+
+**What I changed or checked:**
+
+- Kept agent-lab's rate-limit handling (wait as told, at most 30 s, 3 retries), because
+  the Groq free tier hit it in week 4.
+- A wrong key or a refused request does **not** fail over. Sending the same bad request to
+  the second provider would hide a bug in our code behind a slower answer.
+- Tool arguments are accepted both as a JSON string (OpenAI's format) and as an object
+  (Ollama's own API uses objects). This is defensive and not yet seen live; the live
+  Ollama check will show which one its OpenAI endpoint sends. Arguments that are not valid JSON are kept as raw text, so the judge in
+  step 4 can show the model its mistake and retry.
+- Not every model obeys a forced tool choice, so the docstring says the caller must still
+  check which tool was called.
+- Ollama is not installed yet. Its provider is tested against mocks only, and the live
+  check says "Ollama is not running" until it is installed.
