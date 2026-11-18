@@ -1,0 +1,27 @@
+# Secrets and local data
+.env
+*.sqlite3
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node
+node_modules/
+dist/
+coverage/
+test-results/
+playwright-report/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local Claude Code preview config
+.claude/
