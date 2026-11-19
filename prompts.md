@@ -56,10 +56,20 @@ able to stand in for the other.
 - A wrong key or a refused request does **not** fail over. Sending the same bad request to
   the second provider would hide a bug in our code behind a slower answer.
 - Tool arguments are accepted both as a JSON string (OpenAI's format) and as an object
-  (Ollama's own API uses objects). This is defensive and not yet seen live; the live
-  Ollama check will show which one its OpenAI endpoint sends. Arguments that are not valid JSON are kept as raw text, so the judge in
-  step 4 can show the model its mistake and retry.
+  (Ollama's own API uses objects). Checked live on 19 November: Ollama's OpenAI endpoint
+  sends a JSON string, like Groq, so the object case is only a safety net.
+- Arguments that are not valid JSON are kept as raw text, so the judge in step 4 can show
+  the model its mistake and retry.
 - Not every model obeys a forced tool choice, so the docstring says the caller must still
   check which tool was called.
-- Ollama is not installed yet. Its provider is tested against mocks only, and the live
-  check says "Ollama is not running" until it is installed.
+- **Live check (19 November):** `check_models --failover` reported 2 of 2 providers
+  working, and the failover request was answered by Groq (first choice) in 0.9 s.
+- **One live tool call to Ollama (`qwen2.5:3b`), on a CPU-only laptop:**
+  - With the tool forced, it called `give_verdict` with valid arguments in about 10 s
+    (173 input + 78 output tokens).
+  - Without forcing, it answered in plain text and called no tool. So the judge in step 4
+    must always force the verdict tool, and still check that it was called.
+  - It said **skip** for "U-Net for glioma segmentation on BraTS" against the topic "brain
+    tumor segmentation", which is a clear keep. One example proves nothing, but it is an
+    early sign that the 3b model may be much weaker than Groq's 120b model. The Week 3
+    side-by-side eval will measure it.
