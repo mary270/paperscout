@@ -106,3 +106,6 @@ REST_FRAMEWORK = {
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     'PAGE_SIZE': 20,
 }
+
+# Where fetched arXiv papers are cached (one JSON file each). Not committed.
+ARXIV_CACHE_DIR = Path(env('ARXIV_CACHE_DIR', str(BASE_DIR / '.cache' / 'arxiv')))

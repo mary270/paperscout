@@ -1,6 +1,7 @@
 # Secrets and local data
 .env
 *.sqlite3
+.cache/
 
 # Python
 __pycache__/
