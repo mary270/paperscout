@@ -15,7 +15,7 @@ Phase 3 project for the Arbisoft internship (web track). The proposal was approv
 
 | Week | What | State |
 | --- | --- | --- |
-| 1 | Scaffold, model interface (Groq and Ollama), paste a link and get a verdict | In progress: scaffold, model interface and `fetch_arxiv` done |
+| 1 | Scaffold, model interface (Groq and Ollama), paste a link and get a verdict | In progress: scaffold, model interface, `fetch_arxiv` and the judge done |
 | 2 | Memory, corrections, the unclear path, retry and fallback, trace view | Not started |
 | 3 | Supervisor, digest, MCP server, eval on both models, deployment | Not started |
 | Final | Code freeze, README, presentation, demo video | Not started |
@@ -92,6 +92,47 @@ cd backend
 uv run python manage.py fetch_paper https://arxiv.org/abs/1505.04597
 ```
 
+### The judge
+
+`backend/agent/judge.py` decides keep or skip for one paper against `RESEARCH_TOPIC`
+(default: brain tumor detection and segmentation in MRI, including Grad-CAM for labelling).
+
+- **The verdict** (`agent/verdict.py`) is a Pydantic model: `decision` (keep or skip),
+  `score` (0 to 1) and `reason` (20 to 600 characters). The decision must agree with the
+  score: keep means a score of 0.5 or more. The `give_verdict` tool schema is generated
+  from the model, so the two cannot drift apart.
+- **The model must call `give_verdict`.** The tool is forced, because `qwen2.5:3b` answers
+  in plain text otherwise. A missing call, invalid JSON or a verdict that fails the check
+  goes back to the model with what to fix, once. A second failure stops with a clear
+  error; in Week 2 it goes to the fallback model instead.
+- **The paper is data, not instructions:** the abstract is wrapped in `<paper>` tags, and
+  the prompt tells the model to ignore instructions inside it.
+- **Week 1 is a fixed path:** fetch, then judge. In Week 2 it becomes a loop where the
+  model chooses its own tools (library search, past corrections, saved papers).
+
+Judge papers from the command line (uses about 1,000 Groq tokens per paper):
+
+```bash
+cd backend
+uv run python manage.py judge_paper 1505.03540 1604.01685
+uv run python manage.py judge_paper 1505.03540 --provider ollama
+```
+
+First live run, 19 November 2026, on five papers with known answers:
+
+| Paper | Groq `gpt-oss-120b` | Ollama `qwen2.5:3b` |
+| --- | --- | --- |
+| 1505.03540 Brain tumor segmentation with deep networks | keep 0.92 | invalid verdict twice |
+| 1809.10486 nnU-Net (reports a brain tumour task) | keep 0.80, then 0.73 | skip 0.00 |
+| 1610.02391 Grad-CAM (named in the topic) | keep 0.85 | skip 0.00 |
+| 1505.04597 U-Net (cells, not brain) | keep 0.70 | invalid verdict twice |
+| 1604.01685 Cityscapes (street scenes) | skip 0.05 | skip 0.00 |
+
+Groq was right on all five, in about 2 seconds each. The 3b model gave two invalid
+verdicts (it filled the verdict tool with the paper's own fields) and skipped two papers
+the topic clearly covers, at about 15 to 18 seconds each. Five papers prove nothing on
+their own; the Week 3 eval on 50 labelled papers will measure it properly.
+
 ### Decisions from the proposal review
 
 - **The digest is on demand.** It runs from a button, or from the request "What was new for
@@ -154,7 +195,7 @@ npm run lint
 
 ```
 backend/    Django project (config/), the papers app, llm/ (the model interface)
-            and agent/ (the tools: fetch_arxiv so far)
+            and agent/ (fetch_arxiv, the verdict and the judge)
 frontend/   React + Vite + Tailwind
 prompts.md  Significant prompts, what came back, and what I changed
 ```

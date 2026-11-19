@@ -12,6 +12,10 @@ OLLAMA_DEFAULT_URL = 'http://127.0.0.1:11434'
 # Small enough for a laptop without a GPU, and trained for tool calls.
 OLLAMA_DEFAULT_MODEL = 'qwen2.5:3b'
 
+# A local model on a CPU can take over a minute on its first request, while it loads into
+# memory (seen live: the first judge request timed out at 60 s).
+OLLAMA_DEFAULT_TIMEOUT = 180.0
+
 DEFAULT_ORDER = 'groq,ollama'
 
 
@@ -21,6 +25,7 @@ class ProviderSettings:
     base_url: str
     model: str
     api_key: str | None = None
+    timeout_seconds: float = 60.0
     # Why it cannot be used, or None when it can. A provider that is not set up is left
     # out of the failover order instead of failing every request.
     problem: str | None = None
@@ -28,6 +33,17 @@ class ProviderSettings:
 
 def _get(environ, name, default=''):
     return (environ.get(name) or '').strip() or default
+
+
+def _seconds(environ, name, default):
+    value = _get(environ, name)
+    try:
+        seconds = float(value) if value else default
+    except ValueError as error:
+        raise ValueError(f'{name} must be a number of seconds, not "{value}".') from error
+    if seconds <= 0:
+        raise ValueError(f'{name} must be more than 0 seconds.')
+    return seconds
 
 
 def groq_settings(environ):
@@ -48,6 +64,7 @@ def ollama_settings(environ):
         name='ollama',
         base_url=f'{base}/v1',
         model=_get(environ, 'OLLAMA_MODEL', OLLAMA_DEFAULT_MODEL),
+        timeout_seconds=_seconds(environ, 'OLLAMA_TIMEOUT', OLLAMA_DEFAULT_TIMEOUT),
     )
 
 

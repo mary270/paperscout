@@ -109,3 +109,11 @@ REST_FRAMEWORK = {
 
 # Where fetched arXiv papers are cached (one JSON file each). Not committed.
 ARXIV_CACHE_DIR = Path(env('ARXIV_CACHE_DIR', str(BASE_DIR / '.cache' / 'arxiv')))
+
+# The research topic the judge compares papers against. In Week 2 it moves into memory, so
+# the get_topic tool can read it and the user can change it from the page.
+DEFAULT_RESEARCH_TOPIC = (
+    'Brain tumor detection and segmentation in MRI with deep learning, including '
+    'explainability methods such as Grad-CAM used to help label brain tumor datasets.'
+)
+RESEARCH_TOPIC = env('RESEARCH_TOPIC', DEFAULT_RESEARCH_TOPIC)
