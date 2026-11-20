@@ -15,7 +15,7 @@ Phase 3 project for the Arbisoft internship (web track). The proposal was approv
 
 | Week | What | State |
 | --- | --- | --- |
-| 1 | Scaffold, model interface (Groq and Ollama), paste a link and get a verdict | In progress: scaffold, model interface, `fetch_arxiv` and the judge done |
+| 1 | Scaffold, model interface (Groq and Ollama), paste a link and get a verdict | In progress: paste a link and get a verdict works end to end; Playwright test and eval sheet left |
 | 2 | Memory, corrections, the unclear path, retry and fallback, trace view | Not started |
 | 3 | Supervisor, digest, MCP server, eval on both models, deployment | Not started |
 | Final | Code freeze, README, presentation, demo video | Not started |
@@ -39,8 +39,10 @@ ChromaDB: abstracts and corrections
 MCP server: library resource + search tool
 ```
 
-Built so far: the React page calling the Django API's health check, and the model
-interface (`backend/llm/`).
+Built so far: the first line works end to end. The page sends a pasted link to the API,
+the judge fetches the paper from arXiv and asks the model, and the paper and its verdict
+are saved in SQLite and shown in the reading list. The supervisor, the digest worker,
+ChromaDB, hooks and the MCP server come in Weeks 2 and 3.
 
 ### The model interface
 
@@ -190,6 +192,22 @@ npm run lint
 | Method | Path | What it does |
 | --- | --- | --- |
 | GET | `/api/v1/health/` | `{"status": "ok", "database": "ok"}`, or 503 when the database cannot be reached |
+| POST | `/api/v1/papers/` | Body `{"paper": "<arXiv id or link>"}`. Judges the paper and saves it: 201 with the paper and its verdict. A paper already saved comes back as it is (200, `"already_saved": true`) with no model call. |
+| GET | `/api/v1/papers/` | Saved papers, newest first, 20 per page, each with its latest verdict. `?decision=keep` or `?decision=skip` filters. |
+| GET | `/api/v1/papers/<id>/` | One saved paper with its latest verdict. |
+
+Errors come back as `{"error": "...", "kind": "..."}`:
+
+| Status | kind | When |
+| --- | --- | --- |
+| 400 | `invalid_id` | The text is not an arXiv id or link (arXiv is not called) |
+| 400 | `fetch_failed` | arXiv has no such paper, or could not be reached |
+| 503 | `model_unavailable` | No model provider answered |
+| 502 | `invalid_verdict` | The model gave no valid verdict in 2 tries |
+
+Nothing is saved when judging fails. The request waits for the judge, which takes about
+2 to 4 seconds on Groq and much longer on a local model; a background job is not needed
+for one user.
 
 ## Repository layout
 

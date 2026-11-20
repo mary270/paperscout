@@ -1,44 +1,85 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
-import { getHealth } from './api.js'
+import { listPapers } from './api.js'
+import ApiStatus from './components/ApiStatus.jsx'
+import PasteBox from './components/PasteBox.jsx'
+import ReadingList from './components/ReadingList.jsx'
 
-function ApiStatus() {
-  const [state, setState] = useState({ kind: 'loading' })
-
-  useEffect(() => {
-    let active = true
-    getHealth()
-      .then(() => active && setState({ kind: 'ok' }))
-      .catch((error) => active && setState({ kind: 'error', message: error.message }))
-    return () => {
-      active = false
-    }
-  }, [])
-
-  if (state.kind === 'loading') {
-    return <p className="text-sm text-muted">Checking the API…</p>
-  }
-  if (state.kind === 'error') {
-    return (
-      <p
-        role="alert"
-        className="mx-auto max-w-xl rounded-2xl border border-bad/20 bg-bad/5 px-5 py-3 text-base text-bad"
-      >
-        {state.message}
-      </p>
-    )
-  }
-  return (
-    <p className="inline-flex items-center gap-2 rounded-full bg-accent-soft px-4 py-1.5 text-sm text-accent">
-      <span aria-hidden="true" className="size-2 rounded-full bg-accent" /> API connected
-    </p>
-  )
+function matchesFilter(paper, filter) {
+  return filter === 'all' || paper.verdict?.decision === filter
 }
 
 export default function App() {
+  const [filter, setFilter] = useState('all')
+  const [list, setList] = useState({ papers: [], count: 0, next: null })
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+  const [notice, setNotice] = useState(null)
+  const [highlightId, setHighlightId] = useState(null)
+
+  // The first page for the current filter. `loading` is set by whatever changed the filter,
+  // so this effect only fetches, and it ignores a reply that arrives after the filter
+  // changed again.
+  useEffect(() => {
+    let current = true
+    listPapers({ decision: filter })
+      .then((page) => {
+        if (!current) return
+        setList({ papers: page.results, count: page.count, next: page.next })
+        setError(null)
+      })
+      .catch((failure) => current && setError(failure.message))
+      .finally(() => current && setLoading(false))
+    return () => {
+      current = false
+    }
+  }, [filter])
+
+  function changeFilter(value) {
+    if (value === filter) return
+    setLoading(true)
+    setError(null)
+    setFilter(value)
+  }
+
+  const loadMore = useCallback(async () => {
+    setLoading(true)
+    try {
+      const page = await listPapers({ url: list.next })
+      setList((current) => ({
+        papers: [...current.papers, ...page.results],
+        count: page.count,
+        next: page.next,
+      }))
+    } catch (failure) {
+      setError(failure.message)
+    } finally {
+      setLoading(false)
+    }
+  }, [list.next])
+
+  function handleJudged(paper) {
+    setHighlightId(paper.id)
+    if (paper.already_saved) {
+      setNotice(`Already in your reading list: “${paper.title}”.`)
+    } else {
+      setNotice(null)
+    }
+    setList((current) => {
+      const others = current.papers.filter((p) => p.id !== paper.id)
+      if (!matchesFilter(paper, filter)) return current
+      const isNew = others.length === current.papers.length
+      return {
+        ...current,
+        papers: [paper, ...others],
+        count: isNew ? current.count + 1 : current.count,
+      }
+    })
+  }
+
   return (
     <div className="min-h-screen">
-      <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-6 sm:px-8">
+      <header className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-6 sm:px-8">
         <a href="/" className="flex items-center gap-2 text-ink no-underline">
           <span
             aria-hidden="true"
@@ -48,24 +89,39 @@ export default function App() {
           </span>
           <span className="font-heading text-xl font-medium tracking-tight">PaperScout</span>
         </a>
+        <ApiStatus />
       </header>
 
-      <main className="mx-auto max-w-3xl px-4 pt-12 pb-20 text-center sm:px-8 sm:pt-20">
-        <h1 className="text-4xl leading-tight sm:text-6xl">
-          Keep or skip new arXiv papers, with a reason
-        </h1>
-        <p className="mx-auto mt-6 max-w-xl text-lg text-muted sm:text-xl">
-          Paste a link and PaperScout judges the paper against your research topic. Correct a
-          verdict, and similar papers are judged better next time.
-        </p>
-
-        <div className="mt-10">
-          <ApiStatus />
+      <main className="mx-auto max-w-5xl px-4 pt-8 pb-24 sm:px-8 sm:pt-14">
+        <div className="text-center">
+          <h1 className="text-4xl leading-tight sm:text-5xl">
+            Keep or skip new arXiv papers, with a reason
+          </h1>
+          <p className="mx-auto mt-5 max-w-xl text-lg text-muted">
+            Paste a link and PaperScout judges the paper against your research topic.
+          </p>
         </div>
 
-        <p className="mt-16 text-base text-muted">
-          The paste box and reading list come in the next step.
-        </p>
+        <div className="mt-10">
+          <PasteBox onJudged={handleJudged} />
+          {notice && (
+            <p role="status" className="mx-auto mt-3 max-w-2xl text-center text-sm text-accent">
+              {notice}
+            </p>
+          )}
+        </div>
+
+        <ReadingList
+          papers={list.papers}
+          count={list.count}
+          filter={filter}
+          onFilter={changeFilter}
+          hasMore={Boolean(list.next)}
+          onLoadMore={loadMore}
+          loading={loading}
+          error={error}
+          highlightId={highlightId}
+        />
       </main>
     </div>
   )
