@@ -75,6 +75,20 @@ test('paste links, get verdicts, filter the reading list', async ({ page }) => {
   await page.reload()
   await expect(cards).toHaveCount(2)
   await expect(cards.first()).toContainText('Lane Detection')
+
+  // Correct the skipped paper: it becomes a keep, shows the model's answer, and stays so.
+  const lanes = cards.first()
+  await lanes.getByRole('button', { name: 'Wrong? Mark as keep' }).click()
+  await lanes.getByLabel(/Why should this be keep/).fill('Night-time imaging tricks I can reuse.')
+  await lanes.getByRole('button', { name: 'Mark as keep', exact: true }).click()
+  await expect(lanes.getByText('Corrected by you', { exact: true })).toBeVisible()
+  await expect(lanes.getByText('Night-time imaging tricks I can reuse.')).toBeVisible()
+  await expect(lanes.getByText(/The model said skip \(0\.04\)/)).toBeVisible()
+
+  await page.getByRole('button', { name: 'Keep', exact: true }).click()
+  await expect(cards).toHaveCount(2)
+  await page.reload()
+  await expect(cards.first().getByText('Corrected by you', { exact: true })).toBeVisible()
 })
 
 test('edit the research topic and keep it after a reload', async ({ page }) => {

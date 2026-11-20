@@ -9,4 +9,5 @@ urlpatterns = [
     path('topic/', views.topic, name='topic'),
     path('papers/', views.PaperList.as_view(), name='paper-list'),
     path('papers/<int:pk>/', views.PaperDetail.as_view(), name='paper-detail'),
+    path('papers/<int:pk>/correct/', views.correct, name='paper-correct'),
 ]

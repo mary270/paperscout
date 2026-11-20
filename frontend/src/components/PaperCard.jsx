@@ -1,3 +1,5 @@
+import CorrectionForm from './CorrectionForm.jsx'
+
 function authorLine(authors) {
   if (authors.length <= 3) return authors.join(', ')
   return `${authors.slice(0, 3).join(', ')} et al.`
@@ -46,8 +48,10 @@ function ScoreMeter({ score }) {
   )
 }
 
-export default function PaperCard({ paper, highlight = false }) {
+export default function PaperCard({ paper, highlight = false, onCorrected = () => {} }) {
   const verdict = paper.verdict
+  const corrected = verdict?.source === 'user'
+  const modelVerdict = paper.model_verdict
   const published = formatDate(paper.published)
   return (
     <article
@@ -59,7 +63,11 @@ export default function PaperCard({ paper, highlight = false }) {
       {verdict && (
         <div className="flex flex-wrap items-center gap-3">
           <DecisionBadge decision={verdict.decision} />
-          <ScoreMeter score={verdict.score} />
+          {corrected ? (
+            <span className="text-sm font-semibold text-accent">Corrected by you</span>
+          ) : (
+            <ScoreMeter score={verdict.score} />
+          )}
         </div>
       )}
       <h3 className="mt-3 text-xl leading-snug">
@@ -80,11 +88,23 @@ export default function PaperCard({ paper, highlight = false }) {
         {published && ` · ${published}`}
       </p>
       {verdict && <p className="mt-3 text-base">{verdict.reason}</p>}
-      {verdict && (
-        <p className="mt-3 text-xs text-muted">
-          Judged by {verdict.provider} ({verdict.model}), {(verdict.latency_ms / 1000).toFixed(1)}{' '}
-          s{verdict.attempts > 1 && `, ${verdict.attempts} attempts`}
+      {corrected && modelVerdict && (
+        <p className="mt-2 text-sm text-muted">
+          The model said {modelVerdict.decision} ({modelVerdict.score.toFixed(2)}):{' '}
+          {modelVerdict.reason}
         </p>
+      )}
+      {verdict && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs text-muted">
+            {corrected && modelVerdict
+              ? `Judged by ${modelVerdict.provider} (${modelVerdict.model}), then corrected by you`
+              : `Judged by ${verdict.provider} (${verdict.model}), ${(verdict.latency_ms / 1000).toFixed(1)} s${
+                  verdict.attempts > 1 ? `, ${verdict.attempts} attempts` : ''
+                }`}
+          </p>
+          <CorrectionForm paper={paper} onCorrected={onCorrected} />
+        </div>
       )}
     </article>
   )

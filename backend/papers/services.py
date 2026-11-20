@@ -14,7 +14,7 @@ from agent.arxiv_ids import InvalidArxivId, parse_arxiv_id
 from agent.judge import FETCH_FAILED, JudgeError, judge_paper
 from llm import ModelClient
 
-from .models import Paper, Topic, Verdict
+from .models import Correction, Paper, Topic, Verdict
 
 log = logging.getLogger(__name__)
 
@@ -52,6 +52,65 @@ def make_library():
     from .library import open_library
 
     return open_library()
+
+
+@cache
+def make_corrections():
+    from .library import open_corrections
+
+    return open_corrections()
+
+
+class CorrectionRefused(ValueError):
+    pass
+
+
+def correct_paper(paper, decision, note=''):
+    """Record the user's correction: a user verdict that replaces the latest one, kept in
+    the corrections memory for similar papers later. Returns the Correction."""
+    if decision not in (Verdict.KEEP, Verdict.SKIP):
+        raise CorrectionRefused('The decision must be keep or skip.')
+    latest = paper.latest_verdict
+    if latest is None:
+        raise CorrectionRefused('This paper has no verdict to correct.')
+    if latest.decision == decision:
+        raise CorrectionRefused(f'The paper is already marked {decision}.')
+
+    note = (note or '').strip()
+    model_verdict = paper.latest_model_verdict
+    with transaction.atomic():
+        verdict = Verdict.objects.create(
+            paper=paper,
+            source=Verdict.USER,
+            decision=decision,
+            score=1.0 if decision == Verdict.KEEP else 0.0,
+            reason=note or f'Corrected by you: {decision}.',
+            topic=Topic.current_text(),
+            provider='you',
+            model='correction',
+        )
+        correction = Correction.objects.create(
+            paper=paper, corrected=latest, verdict=verdict, note=note
+        )
+
+    remember_correction(correction, model_said=model_verdict.decision if model_verdict else '')
+    add_to_library(paper, decision)
+    return correction
+
+
+def remember_correction(correction, model_said):
+    try:
+        make_corrections().add(
+            correction_id=correction.id,
+            arxiv_id=correction.paper.arxiv_id,
+            title=correction.paper.title,
+            abstract=correction.paper.abstract,
+            model_said=model_said,
+            user_said=correction.verdict.decision,
+            note=correction.note,
+        )
+    except Exception:  # noqa: BLE001 - the correction is saved; the memory can be rebuilt
+        log.exception('Could not store correction %s; run library sync.', correction.id)
 
 
 def find_saved(text):
@@ -154,4 +213,11 @@ def judge_and_save(text):
     return paper
 
 
-__all__ = ['AlreadyJudged', 'InvalidArxivId', 'find_saved', 'judge_and_save']
+__all__ = [
+    'AlreadyJudged',
+    'CorrectionRefused',
+    'InvalidArxivId',
+    'correct_paper',
+    'find_saved',
+    'judge_and_save',
+]

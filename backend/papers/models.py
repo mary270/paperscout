@@ -63,13 +63,25 @@ class Paper(models.Model):
         verdicts = list(self.verdicts.all())
         return max(verdicts, key=lambda v: (v.created_at, v.id), default=None)
 
+    @property
+    def latest_model_verdict(self):
+        """The newest verdict the model gave, even when the user corrected it since."""
+        verdicts = [v for v in self.verdicts.all() if v.source == Verdict.MODEL]
+        return max(verdicts, key=lambda v: (v.created_at, v.id), default=None)
+
 
 class Verdict(models.Model):
     KEEP = 'keep'
     SKIP = 'skip'
     DECISIONS = [(KEEP, 'Keep'), (SKIP, 'Skip')]
+    MODEL = 'model'
+    USER = 'user'
+    SOURCES = [(MODEL, 'The model'), (USER, 'A correction by the user')]
 
     paper = models.ForeignKey(Paper, on_delete=models.CASCADE, related_name='verdicts')
+    # Who gave it: the model, or the user correcting the model. A correction is a verdict
+    # too, so the latest verdict is always the one that counts, and the history is kept.
+    source = models.CharField(max_length=5, choices=SOURCES, default=MODEL)
     decision = models.CharField(max_length=4, choices=DECISIONS)
     score = models.FloatField()
     reason = models.TextField()
@@ -97,3 +109,24 @@ class Verdict(models.Model):
 
     def __str__(self):
         return f'{self.decision} {self.score:.2f} for {self.paper.arxiv_id}'
+
+
+class Correction(models.Model):
+    """The user saying a verdict was wrong. It adds a user verdict to the paper (so the
+    reading list shows the corrected decision) and is stored in the corrections memory, so
+    find_similar_corrections can show it to the judge for similar papers later."""
+
+    NOTE_MAX_LENGTH = 500
+
+    paper = models.ForeignKey(Paper, on_delete=models.CASCADE, related_name='corrections')
+    # The verdict that was corrected, and the user verdict that replaced it.
+    corrected = models.ForeignKey(Verdict, on_delete=models.CASCADE, related_name='+')
+    verdict = models.OneToOneField(Verdict, on_delete=models.CASCADE, related_name='correction')
+    note = models.CharField(max_length=NOTE_MAX_LENGTH, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+
+    def __str__(self):
+        return f'{self.corrected.decision} -> {self.verdict.decision} for {self.paper.arxiv_id}'

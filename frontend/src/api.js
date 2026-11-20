@@ -84,3 +84,20 @@ export async function saveTopic(text) {
   }
   return body
 }
+
+// Tell PaperScout a verdict was wrong. Resolves to the paper with its corrected verdict.
+export async function correctPaper(id, decision, note) {
+  const response = await send(`/api/v1/papers/${id}/correct/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ decision, note }),
+  })
+  const body = await readJson(response)
+  if (body === null) {
+    throw new Error(NOT_RUNNING)
+  }
+  if (!response.ok) {
+    throw new Error(body.error ?? `The API answered ${response.status}.`)
+  }
+  return body
+}
