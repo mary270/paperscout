@@ -462,3 +462,50 @@ class FetchPaperCommandTests(SimpleTestCase):
     def test_reports_errors_as_a_command_error(self):
         with self.assertRaisesRegex(CommandError, r'\[not_found\] arXiv has no paper'):
             self.run_command((200, NOT_FOUND_FEED), args=['2401.99999'])
+
+
+SEARCH_FEED = (
+    paper_feed('2611.00001', 1).replace('</feed>', '')
+    + paper_feed('2611.00002', 3).split('<opensearch:totalResults>1</opensearch:totalResults>')[1]
+)
+
+
+class SearchTests(TestCase):
+    def client(self, *answers):
+        http, requests = fake_arxiv(*answers)
+        clock = FakeClock()
+        return ArxivClient(http=http, throttle=Throttle(3.0, clock, clock.sleep)), requests, clock
+
+    def test_returns_every_paper_newest_first_as_asked(self):
+        client, requests, _ = self.client((200, SEARCH_FEED))
+
+        papers = client.search('abs:glioma', max_results=25)
+
+        self.assertEqual(
+            [(p.arxiv_id, p.version) for p in papers], [('2611.00001', 1), ('2611.00002', 3)]
+        )
+        params = requests[0].url.params
+        self.assertEqual(params['search_query'], 'abs:glioma')
+        self.assertEqual(params['max_results'], '25')
+        self.assertEqual((params['sortBy'], params['sortOrder']), ('submittedDate', 'descending'))
+
+    def test_no_match_is_an_empty_list(self):
+        client, _, _ = self.client((200, NOT_FOUND_FEED))
+
+        self.assertEqual(client.search('abs:nothing'), [])
+
+    def test_a_refused_query_is_an_error(self):
+        client, _, _ = self.client((200, ERROR_FEED))
+
+        with self.assertRaises(ArxivError) as caught:
+            client.search('abs:(')
+
+        self.assertEqual(caught.exception.kind, BAD_RESPONSE)
+
+    def test_searches_share_the_throttle(self):
+        client, _, clock = self.client((200, NOT_FOUND_FEED), (200, NOT_FOUND_FEED))
+
+        client.search('a')
+        client.search('b')
+
+        self.assertEqual(clock.sleeps, [3.0])

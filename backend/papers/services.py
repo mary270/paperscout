@@ -20,10 +20,18 @@ class AlreadyJudged(Exception):
 
 
 def make_model():
+    if settings.E2E_FAKES:
+        from .e2e import E2EModel
+
+        return E2EModel()
     return ModelClient.from_env()
 
 
 def make_arxiv_client():
+    if settings.E2E_FAKES:
+        from .e2e import E2EArxivClient
+
+        return E2EArxivClient()
     return ArxivClient(cache=FileCache(settings.ARXIV_CACHE_DIR))
 
 

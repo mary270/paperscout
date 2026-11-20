@@ -183,3 +183,41 @@ saved papers, and the paste box and reading list on the page.
   MicroBT again (as `2611.13912v1`) returned the saved verdict in 0.01 s with no model
   call; "glioma segmentation" was refused with 400. The page then listed both papers,
   newest first, with "API connected".
+
+## Week 1, step 6: Playwright test and eval candidates (20 November 2026)
+
+**Prompt:** "Start step 6": a Playwright test from paste to verdict, and the sheet for
+labelling the 50 eval papers.
+
+**What came back:**
+
+- **Playwright:** `frontend/e2e/paste-to-verdict.spec.js`. Playwright starts its own
+  backend and frontend on separate ports with a fresh database. The backend judges with
+  fixed stand-ins (`backend/papers/e2e.py`, on only with `PAPERSCOUT_E2E=true`, which
+  settings refuse outside debug mode). One test pastes a relevant and an off-topic paper,
+  checks both cards, the "already in your reading list" message, two errors, the filters
+  and a reload. It passed on the first run (about 10 to 15 s).
+- **arXiv search:** `ArxivClient.search`, sharing the 3-second throttle. The feed parser
+  was split so a search and an id lookup read entries the same way.
+- **Eval candidates:** `python manage.py eval_candidates` ran 5 searches over
+  2 September to 30 November 2026 (cs.CV and eess.IV) and wrote 137 papers to
+  `eval/candidates.csv`: 60 brain tumour papers and 77 near and far misses (brain MRI
+  without tumours, MRI of other organs, explainability in other medical images, street
+  scene segmentation). The near misses are there because a keyword filter gets them
+  wrong.
+- **Split:** `python manage.py eval_split` picks 20 relevant and 30 other labelled papers,
+  spread across the groups, and splits them 8 + 12 relevant into the correction and
+  held-out sets, with a fixed seed.
+- `eval/README.md`: how to label.
+- 24 new backend tests (137 in total).
+
+**What I changed or checked:**
+
+- The window is wider than the proposal's one month (2 October to 1 November), because
+  that month had only 14 "brain tumor" papers and Laraib asked for about 20 relevant ones.
+- The `group` column is only where a paper came from, not a label. I label every paper
+  myself, before PaperScout sees it, so its answers cannot influence the labels.
+- `eval_candidates` refuses to overwrite an existing `candidates.csv` without `--force`,
+  so labels cannot be lost by running it again.
+- The CSV is written with a UTF-8 byte-order mark so Excel shows accents and dashes in
+  titles correctly.

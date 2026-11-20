@@ -245,3 +245,27 @@ class VerdictConstraintTests(TestCase):
                 provider='groq',
                 model='m',
             )
+
+
+class E2EFakesTests(TestCase):
+    """The stand-ins Playwright judges with (papers/e2e.py)."""
+
+    url = reverse('papers:paper-list')
+
+    @override_settings(E2E_FAKES=True)
+    def test_keep_skip_and_not_found_without_any_network(self):
+        keep = self.client.post(self.url, {'paper': '2611.00001'}, content_type='application/json')
+        skip = self.client.post(self.url, {'paper': '2611.00002'}, content_type='application/json')
+        missing = self.client.post(
+            self.url, {'paper': '2611.09999'}, content_type='application/json'
+        )
+
+        self.assertEqual((keep.status_code, keep.json()['verdict']['decision']), (201, 'keep'))
+        self.assertEqual(keep.json()['verdict']['provider'], 'e2e')
+        self.assertEqual((skip.status_code, skip.json()['verdict']['decision']), (201, 'skip'))
+        self.assertEqual((missing.status_code, missing.json()['kind']), (400, 'fetch_failed'))
+
+    def test_off_by_default(self):
+        from django.conf import settings
+
+        self.assertFalse(settings.E2E_FAKES)
