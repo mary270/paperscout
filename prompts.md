@@ -252,3 +252,45 @@ labelling the 50 eval papers.
   it as a syntax error). It was fixed with an exact edit.
 - The live check only read the topic from the running backend (`is_default: true`), so my
   real topic was not changed by the check.
+
+## Week 2, W2-2: the ChromaDB library and duplicates (21 November 2026)
+
+**Prompt:** "Start W2-2": every saved paper in ChromaDB, a `search_library` tool, and a
+near-copy of a saved paper stopping before it is judged.
+
+**What came back:**
+
+- `agent/library.py`: `Library` (add, search by meaning, find_duplicate) over a ChromaDB
+  collection with cosine similarity, and the `search_library` tool.
+- `papers/library.py`: the app's persistent library with ChromaDB's default embedding
+  model, and an in-memory one for tests and Playwright.
+- `judge_and_save` now fetches the paper, checks the library, and only then judges. A
+  near-copy returns the saved paper with `duplicate` (what was pasted, and how similar).
+  New papers are added after they are saved.
+- `python manage.py library sync | search | check`.
+- The page says "2611.xxxxx looks like a copy of ... (similarity 0.97), so it was not
+  judged again".
+- 31 new backend tests (182 in total), 1 new frontend test (21), and a near-copy step in
+  the Playwright test.
+
+**What I changed or checked:**
+
+- **The threshold was measured, not guessed.** With the real model on the 137 eval
+  candidates, the two most similar *different* papers scored 0.824 (two brain tumour
+  detection papers) and the median nearest different paper 0.661. Near-copies (last
+  sentence dropped, first sentence reworded, title in capitals) scored 0.989 to 1.000. So
+  0.92 sits in the gap, with room on both sides.
+- **A bug the tests missed:** the command's handler method was named `check`, which
+  replaced Django's own `BaseCommand.check()` (system checks), so the real command crashed
+  with a TypeError. `call_command` in the tests skips system checks, so they passed. The
+  methods are now `run_sync`, `run_search` and `run_check`, and a new test runs the
+  command through the real command-line path.
+- A test called "arXiv is asked once" first asserted two fetches with no cache, which did
+  not prove its name. It now uses a real `FileCache`, as the app does, and asserts one.
+- ChromaDB sends anonymous telemetry by default; it is turned off.
+- The library never blocks judging: if it fails, the paper is judged and the error is
+  logged, and `library sync` rebuilds it from the database.
+- ChromaDB's in-memory clients share data within a process, so each test gets its own
+  collection (`FreshLibrary`), and tests cannot see each other's papers.
+- Live: `library sync` added my 4 saved papers. Searching "glioma segmentation in brain
+  MRI" ranked the brain tumour papers first and Cityscapes last (0.048).

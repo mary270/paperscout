@@ -1,22 +1,32 @@
 """Judging a pasted paper and saving the result. The views call this; tests replace
-`make_model` and `make_arxiv_client` so no request leaves the machine."""
+`make_model`, `make_arxiv_client` and `make_library`, so no request leaves the machine."""
+
+import logging
+from functools import cache
 
 from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.utils.dateparse import parse_datetime
 
+from agent import arxiv
 from agent.arxiv import ArxivClient, FileCache
 from agent.arxiv_ids import InvalidArxivId, parse_arxiv_id
-from agent.judge import judge_paper
+from agent.judge import FETCH_FAILED, JudgeError, judge_paper
 from llm import ModelClient
 
 from .models import Paper, Topic, Verdict
 
+log = logging.getLogger(__name__)
+
 
 class AlreadyJudged(Exception):
-    def __init__(self, paper):
+    """The pasted paper is saved already (same arXiv id), or is a near-copy of a saved one."""
+
+    def __init__(self, paper, duplicate=None):
         super().__init__(paper.arxiv_id)
         self.paper = paper
+        # For a near-copy: what was pasted and how similar it is to `paper`.
+        self.duplicate = duplicate
 
 
 def make_model():
@@ -35,25 +45,79 @@ def make_arxiv_client():
     return ArxivClient(cache=FileCache(settings.ARXIV_CACHE_DIR))
 
 
+@cache
+def make_library():
+    """One library per process. Opening ChromaDB and loading the embedding model is slow,
+    so it happens once, on first use."""
+    from .library import open_library
+
+    return open_library()
+
+
 def find_saved(text):
     """The saved Paper for a pasted id or link, or None. Raises InvalidArxivId."""
     arxiv_id = parse_arxiv_id(text)
     return Paper.objects.filter(arxiv_id=arxiv_id.base).first()
 
 
+def check_library(found):
+    """Raise AlreadyJudged when `found` is a near-copy of a saved paper.
+
+    The library is a helper, not the record: if it cannot be searched, the paper is judged
+    as usual and the problem is logged (python manage.py library sync rebuilds it).
+    """
+    try:
+        match = make_library().find_duplicate(
+            arxiv_id=found.arxiv_id, title=found.title, abstract=found.abstract
+        )
+    except Exception:  # noqa: BLE001 - judging must not depend on the library
+        log.exception('Library search failed for %s; judging without it.', found.arxiv_id)
+        return
+    if match is None:
+        return
+    saved = Paper.objects.filter(arxiv_id=match.arxiv_id).first()
+    if saved is None:
+        log.warning('Library has %s but the database does not; run library sync.', match.arxiv_id)
+        return
+    raise AlreadyJudged(
+        saved,
+        duplicate={
+            'pasted_arxiv_id': found.arxiv_id,
+            'pasted_title': found.title,
+            'similarity': round(match.similarity, 3),
+        },
+    )
+
+
+def add_to_library(paper, decision):
+    try:
+        make_library().add(
+            arxiv_id=paper.arxiv_id, title=paper.title, abstract=paper.abstract, decision=decision
+        )
+    except Exception:  # noqa: BLE001 - the paper is saved; the library can be rebuilt
+        log.exception('Could not add %s to the library; run library sync.', paper.arxiv_id)
+
+
 def judge_and_save(text):
     """Judge the paper behind `text` and save it with its verdict.
 
-    Raises AlreadyJudged when it is saved already (no model call is made),
-    InvalidArxivId for text that is not an arXiv id or link, and JudgeError when
-    fetching or judging fails.
+    Raises AlreadyJudged when it is saved already or is a near-copy of a saved paper (no
+    model call is made), InvalidArxivId for text that is not an arXiv id or link, and
+    JudgeError when fetching or judging fails.
     """
     saved = find_saved(text)
     if saved is not None:
         raise AlreadyJudged(saved)
 
+    arxiv_client = make_arxiv_client()
+    fetched = arxiv.run_tool(arxiv_client, {'paper': text})
+    if not fetched['ok']:
+        raise JudgeError(FETCH_FAILED, fetched['error'])
+    check_library(arxiv.Paper(**fetched['paper']))
+
+    # The judge fetches again; the cache answers, so arXiv is asked only once.
     topic = Topic.current_text()
-    result = judge_paper(text, topic=topic, model=make_model(), arxiv_client=make_arxiv_client())
+    result = judge_paper(text, topic=topic, model=make_model(), arxiv_client=arxiv_client)
     found = result.paper
     try:
         with transaction.atomic():
@@ -86,6 +150,7 @@ def judge_and_save(text):
     except IntegrityError:
         # The same paper was pasted twice at once, and the other request saved it first.
         raise AlreadyJudged(Paper.objects.get(arxiv_id=found.arxiv_id)) from None
+    add_to_library(paper, result.verdict.decision)
     return paper
 
 

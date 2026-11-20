@@ -5,6 +5,7 @@ which is not committed). `.env.example` lists them.
 """
 
 import os
+import sys
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
@@ -20,6 +21,7 @@ def env(name, default):
 
 
 DEBUG = env('DJANGO_DEBUG', 'false').lower() == 'true'
+TESTING = sys.argv[1:2] == ['test']
 
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', '')
 MAKE_A_KEY = 'One way to make one: python -c "import secrets; print(secrets.token_urlsafe(50))"'
@@ -115,6 +117,10 @@ REST_FRAMEWORK = {
 # Where fetched arXiv papers are cached (one JSON file each). Not committed.
 ARXIV_CACHE_DIR = Path(env('ARXIV_CACHE_DIR', str(BASE_DIR / '.cache' / 'arxiv')))
 
+# The ChromaDB library of saved papers. Not committed; `manage.py library sync` rebuilds it
+# from the database.
+LIBRARY_DIR = Path(env('LIBRARY_DIR', str(BASE_DIR / '.cache' / 'chroma')))
+
 # The starting research topic. Once it is edited on the page, the newest saved Topic is
 # used instead (papers.models.Topic), and the get_topic tool reads that.
 DEFAULT_RESEARCH_TOPIC = (
@@ -128,3 +134,7 @@ RESEARCH_TOPIC = env('RESEARCH_TOPIC', DEFAULT_RESEARCH_TOPIC)
 E2E_FAKES = env('PAPERSCOUT_E2E', 'false').lower() == 'true'
 if E2E_FAKES and not DEBUG:
     raise ImproperlyConfigured('PAPERSCOUT_E2E=true is only allowed with DJANGO_DEBUG=true.')
+
+# Tests and the Playwright run keep the library in memory with the hash embedding, so they
+# never open the real library or download the embedding model.
+LIBRARY_IN_MEMORY = TESTING or E2E_FAKES

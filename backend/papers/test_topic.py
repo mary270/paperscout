@@ -12,6 +12,7 @@ from agent.tests.test_judge import GOOD, FakeArxiv, FakeModel, answer
 
 from . import services
 from .models import Topic, Verdict
+from .test_support import FreshLibrary
 
 STARTING = 'Starting topic: brain tumor segmentation in MRI with deep learning.'
 NEW = 'Meningioma detection in contrast-enhanced MRI, with explainable deep learning.'
@@ -85,7 +86,7 @@ class TopicApiTests(TestCase):
 
 
 @override_settings(RESEARCH_TOPIC=STARTING)
-class JudgeUsesTheStoredTopicTests(TestCase):
+class JudgeUsesTheStoredTopicTests(FreshLibrary, TestCase):
     def paste(self, text):
         model = FakeModel(answer(GOOD))
         with (

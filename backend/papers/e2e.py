@@ -42,6 +42,15 @@ E2E_PAPERS = {
         pdf_url='https://arxiv.org/pdf/2611.00002v1',
     ),
 }
+# A re-posted copy of the glioma paper under another id: the library should stop it.
+E2E_PAPERS['2611.00003'] = Paper(
+    **{
+        **E2E_PAPERS['2611.00001'].to_dict(),
+        'arxiv_id': '2611.00003',
+        'abs_url': 'https://arxiv.org/abs/2611.00003v1',
+        'pdf_url': 'https://arxiv.org/pdf/2611.00003v1',
+    }
+)
 
 
 class E2EArxivClient:
