@@ -68,3 +68,19 @@ test('paste links, get verdicts, filter the reading list', async ({ page }) => {
   await expect(cards).toHaveCount(2)
   await expect(cards.first()).toContainText('Lane Detection')
 })
+
+test('edit the research topic and keep it after a reload', async ({ page }) => {
+  const topic = 'Meningioma detection in contrast-enhanced MRI, with explainable deep learning.'
+  await page.goto('/')
+  await expect(page.getByText(/The starting topic/)).toBeVisible()
+
+  await page.getByRole('button', { name: 'Edit' }).click()
+  // exact: the panel itself is labelled "Your research topic".
+  await page.getByLabel('Research topic', { exact: true }).fill(topic)
+  await page.getByRole('button', { name: 'Save topic' }).click()
+  await expect(page.getByText('Topic saved')).toBeVisible()
+
+  await page.reload()
+  await expect(page.getByText(topic)).toBeVisible()
+  await expect(page.getByText(/Papers already judged keep their verdict/)).toBeVisible()
+})

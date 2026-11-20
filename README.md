@@ -16,7 +16,7 @@ Phase 3 project for the Arbisoft internship (web track). The proposal was approv
 | Week | What | State |
 | --- | --- | --- |
 | 1 | Scaffold, model interface (Groq and Ollama), paste a link and get a verdict | Done: paste to verdict end to end, with a Playwright test. Eval candidates collected; labelling in progress |
-| 2 | Memory, corrections, the unclear path, retry and fallback, trace view | Not started |
+| 2 | Memory, corrections, the unclear path, retry and fallback, trace view | In progress: topic in memory done |
 | 3 | Supervisor, digest, MCP server, eval on both models, deployment | Not started |
 | Final | Code freeze, README, presentation, demo video | Not started |
 
@@ -96,8 +96,15 @@ uv run python manage.py fetch_paper https://arxiv.org/abs/1505.04597
 
 ### The judge
 
-`backend/agent/judge.py` decides keep or skip for one paper against `RESEARCH_TOPIC`
-(default: brain tumor detection and segmentation in MRI, including Grad-CAM for labelling).
+`backend/agent/judge.py` decides keep or skip for one paper against the research topic.
+
+### The research topic (memory)
+
+The topic is stored in the database (`papers.models.Topic`) and shown above the paste box,
+where it can be edited. Each edit adds a row, so the history is kept, and every verdict
+records the topic it was judged against: changing the topic does not change verdicts
+already given. Until the first edit, the starting topic from `RESEARCH_TOPIC` is used.
+The `get_topic` tool (`backend/agent/topic.py`) reads it for the agent loop in W2-5.
 
 - **The verdict** (`agent/verdict.py`) is a Pydantic model: `decision` (keep or skip),
   `score` (0 to 1) and `reason` (20 to 600 characters). The decision must agree with the
@@ -207,6 +214,8 @@ and a held-out set (30 papers, 12 relevant). How to label and split:
 
 | Method | Path | What it does |
 | --- | --- | --- |
+| GET | `/api/v1/topic/` | The current topic: `{"text", "updated_at", "is_default"}` |
+| PUT | `/api/v1/topic/` | `{"text": "..."}` (20 to 1000 characters): replace the topic |
 | GET | `/api/v1/health/` | `{"status": "ok", "database": "ok"}`, or 503 when the database cannot be reached |
 | POST | `/api/v1/papers/` | Body `{"paper": "<arXiv id or link>"}`. Judges the paper and saves it: 201 with the paper and its verdict. A paper already saved comes back as it is (200, `"already_saved": true`) with no model call. |
 | GET | `/api/v1/papers/` | Saved papers, newest first, 20 per page, each with its latest verdict. `?decision=keep` or `?decision=skip` filters. |

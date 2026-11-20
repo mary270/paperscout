@@ -221,3 +221,34 @@ labelling the 50 eval papers.
   so labels cannot be lost by running it again.
 - The CSV is written with a UTF-8 byte-order mark so Excel shows accents and dashes in
   titles correctly.
+
+## Week 2, W2-1: the topic in memory (21 November 2026)
+
+**Prompt:** "Start W2-1": move the research topic from `.env` into memory, with a
+`get_topic` tool and an editable topic on the page.
+
+**What came back:**
+
+- `Topic` model: each edit adds a row, so the history is kept. Until the first edit the
+  starting topic from `RESEARCH_TOPIC` is used, and nothing is written to the database.
+- `GET /api/v1/topic/` and `PUT /api/v1/topic/` (20 to 1000 characters; saving the same
+  text again adds no row).
+- The judge, the API and `judge_paper` now read the stored topic. Verdicts already keep
+  the topic they were judged against (since step 5), so editing the topic never changes
+  an old verdict.
+- `agent/topic.py`: the `get_topic` tool for the agent loop (W2-5). Like the other tools,
+  it returns errors to the model instead of raising.
+- A topic panel above the paste box, with Edit, Save and Cancel, a character count and the
+  API's own error messages.
+- 14 new backend tests (151 in total), 6 new frontend tests (20 in total) and a second
+  Playwright test (edit the topic, reload, still there).
+
+**What I changed or checked:**
+
+- The new Playwright test first failed: "Research topic" matched both the text box and the
+  panel, which is labelled "Your research topic". Playwright matches labels by substring,
+  unlike Testing Library, so the browser test now asks for the exact label.
+- A shell patch put a real line break inside an f-string in `judge_paper.py` (ruff caught
+  it as a syntax error). It was fixed with an exact edit.
+- The live check only read the topic from the running backend (`is_default: true`), so my
+  real topic was not changed by the check.

@@ -1,6 +1,6 @@
 """Live check of the judge: python manage.py judge_paper 1505.04597
 
-Fetches the paper, asks the model for a verdict against RESEARCH_TOPIC, and prints the
+Fetches the paper, asks the model for a verdict against the current topic, and prints the
 verdict with the provider, attempts and tokens. Uses real Groq tokens (about 1,000).
 """
 
@@ -13,6 +13,7 @@ from agent.arxiv import ArxivClient, FileCache
 from agent.judge import JudgeError, judge_paper
 from llm import ChatProvider, ModelClient, providers_from_env
 from papers.management.console import tolerate_unprintable_characters
+from papers.models import Topic
 
 
 class Command(BaseCommand):
@@ -30,14 +31,13 @@ class Command(BaseCommand):
         tolerate_unprintable_characters()
         model = self.model(options['provider'])
         arxiv_client = ArxivClient(cache=FileCache(settings.ARXIV_CACHE_DIR))
-        self.stdout.write(f'Topic: {settings.RESEARCH_TOPIC}\n')
+        topic = Topic.current_text()
+        self.stdout.write(f'Topic: {topic}\n')
 
         failures = 0
         for text in options['papers']:
             try:
-                result = judge_paper(
-                    text, topic=settings.RESEARCH_TOPIC, model=model, arxiv_client=arxiv_client
-                )
+                result = judge_paper(text, topic=topic, model=model, arxiv_client=arxiv_client)
             except JudgeError as error:
                 failures += 1
                 self.stdout.write(self.style.ERROR(f'{text}: [{error.kind}] {error.message}\n'))
