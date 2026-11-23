@@ -136,7 +136,8 @@ class SearchLibraryToolTests(TestCase):
         self.assertIsNone(result['duplicate'])
         self.assertEqual(result['matches'][0]['arxiv_id'], '2611.00001')
         self.assertEqual(
-            set(result['matches'][0]), {'arxiv_id', 'title', 'decision', 'similarity', 'duplicate'}
+            set(result['matches'][0]),
+            {'arxiv_id', 'title', 'decision', 'similarity', 'duplicate', 'reason'},
         )
 
     def test_reports_a_near_copy(self):

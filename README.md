@@ -16,7 +16,7 @@ Phase 3 project for the Arbisoft internship (web track). The proposal was approv
 | Week | What | State |
 | --- | --- | --- |
 | 1 | Scaffold, model interface (Groq and Ollama), paste a link and get a verdict | Done: paste to verdict end to end, with a Playwright test. Eval candidates collected; labelling in progress |
-| 2 | Memory, corrections, the unclear path, retry and fallback, trace view | In progress: topic in memory, the ChromaDB library and corrections done |
+| 2 | Memory, corrections, the unclear path, retry and fallback, trace view | In progress: topic in memory, the ChromaDB library, corrections and compare_with_saved done |
 | 3 | Supervisor, digest, MCP server, eval on both models, deployment | Not started |
 | Final | Code freeze, README, presentation, demo video | Not started |
 
@@ -159,6 +159,20 @@ trust the number. The Week 3 eval measures whether corrections help.
 ```bash
 cd backend
 uv run python manage.py library corrections "stroke lesion segmentation"
+```
+
+### Comparing with saved papers
+
+`compare_with_saved` (`backend/agent/compare.py`) is for unclear papers. It returns the 3
+kept papers and the 2 skipped papers most similar to the new one, each with its similarity
+and **the reason for its verdict** (the model's reason, or the user's note when they
+corrected it). The library stores each paper's latest decision and reason, so corrections
+count. Concrete examples of what the user kept are a better guide than the topic text
+alone.
+
+```bash
+cd backend
+uv run python manage.py library compare 2611.11793
 ```
 
 - **The verdict** (`agent/verdict.py`) is a Pydantic model: `decision` (keep or skip),

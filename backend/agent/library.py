@@ -30,8 +30,9 @@ def document_text(title, abstract):
 class Match:
     arxiv_id: str
     title: str
-    decision: str  # the saved verdict when it was added: keep or skip
+    decision: str  # the latest verdict when it was added: keep or skip
     similarity: float
+    reason: str = ''  # the reason for that verdict (the model's, or the user's note)
 
     @property
     def is_duplicate(self):
@@ -44,6 +45,7 @@ class Match:
             'decision': self.decision,
             'similarity': round(self.similarity, 3),
             'duplicate': self.is_duplicate,
+            'reason': self.reason,
         }
 
 
@@ -59,12 +61,16 @@ class Library:
     def count(self):
         return self.collection.count()
 
-    def add(self, *, arxiv_id, title, abstract, decision):
+    def count_with(self, *, decision):
+        """How many saved papers have this latest verdict."""
+        return len(self.collection.get(where={'decision': decision}, include=[])['ids'])
+
+    def add(self, *, arxiv_id, title, abstract, decision, reason=''):
         """Add or replace one paper. The arXiv id (without version) is the key."""
         self.collection.upsert(
             ids=[arxiv_id],
             documents=[document_text(title, abstract)],
-            metadatas=[{'title': title, 'decision': decision}],
+            metadatas=[{'title': title, 'decision': decision, 'reason': reason or ''}],
         )
 
     def remove(self, arxiv_id):
@@ -73,14 +79,16 @@ class Library:
     def ids(self):
         return set(self.collection.get(include=[])['ids'])
 
-    def search(self, text, n_results=DEFAULT_RESULTS, exclude=None):
-        """The saved papers most similar to `text`, most similar first."""
-        size = self.count()
+    def search(self, text, n_results=DEFAULT_RESULTS, exclude=None, decision=None):
+        """The saved papers most similar to `text`, most similar first. `decision` keeps only
+        papers whose latest verdict is keep (or skip)."""
+        where = {'decision': decision} if decision else None
+        size = self.count_with(decision=decision) if decision else self.count()
         if size == 0 or not text.strip():
             return []
         wanted = min(size, n_results + (1 if exclude else 0))
         found = self.collection.query(
-            query_texts=[text], n_results=wanted, include=['metadatas', 'distances']
+            query_texts=[text], n_results=wanted, where=where, include=['metadatas', 'distances']
         )
         matches = []
         for arxiv_id, metadata, distance in zip(
@@ -94,6 +102,7 @@ class Library:
                     title=metadata.get('title', ''),
                     decision=metadata.get('decision', ''),
                     similarity=max(0.0, min(1.0, 1.0 - distance)),
+                    reason=metadata.get('reason', ''),
                 )
             )
         return matches[:n_results]

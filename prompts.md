@@ -332,3 +332,31 @@ saved and embedded, with the `find_similar_corrections` tool.
   by substring, so the check asks for the exact text.
 - Shell heredocs mangled the quoting in two patch scripts, so patches are now written to
   files and run from there.
+
+## Week 2, W2-4: compare_with_saved (23 November 2026)
+
+**Prompt:** "Start W2-4": the `compare_with_saved` tool, comparing an unclear paper with the
+papers I kept.
+
+**What came back:**
+
+- The library now stores the reason for each paper's latest verdict (the model's reason, or
+  my note after a correction), and `search` can keep only kept or only skipped papers.
+- `agent/compare.py`: `compare_with_saved` returns the 3 closest kept papers and the 2
+  closest skipped ones, with similarity and reason, and how many papers are kept in total.
+  It leaves out the paper itself and returns errors as data.
+- `python manage.py library compare <id>`.
+- 16 new backend tests (225 in total).
+
+**What I changed or checked:**
+
+- Kept and skipped papers are both returned, not only kept ones: "closer to what I
+  skipped" is evidence too, and the tool says to read the reasons, not only the numbers.
+- One existing test pinned the exact keys of a search result; it was updated for the new
+  `reason` key.
+- Live, after `library sync`: 2611.11793 (benchmarking explainable brain tumour MRI
+  *classification*, judged keep 0.65, an unclear score) was closest to my two kept
+  classification papers (0.733 and 0.697, whose reasons mention Grad-CAM and brain MRI),
+  further from the kept segmentation paper (0.517) and furthest from Cityscapes (0.384).
+- The live database had no corrections yet, so the comparison used the model's reasons
+  only.

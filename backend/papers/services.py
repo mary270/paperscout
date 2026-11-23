@@ -94,7 +94,7 @@ def correct_paper(paper, decision, note=''):
         )
 
     remember_correction(correction, model_said=model_verdict.decision if model_verdict else '')
-    add_to_library(paper, decision)
+    add_to_library(paper, decision, verdict.reason)
     return correction
 
 
@@ -148,10 +148,14 @@ def check_library(found):
     )
 
 
-def add_to_library(paper, decision):
+def add_to_library(paper, decision, reason=''):
     try:
         make_library().add(
-            arxiv_id=paper.arxiv_id, title=paper.title, abstract=paper.abstract, decision=decision
+            arxiv_id=paper.arxiv_id,
+            title=paper.title,
+            abstract=paper.abstract,
+            decision=decision,
+            reason=reason,
         )
     except Exception:  # noqa: BLE001 - the paper is saved; the library can be rebuilt
         log.exception('Could not add %s to the library; run library sync.', paper.arxiv_id)
@@ -209,7 +213,7 @@ def judge_and_save(text):
     except IntegrityError:
         # The same paper was pasted twice at once, and the other request saved it first.
         raise AlreadyJudged(Paper.objects.get(arxiv_id=found.arxiv_id)) from None
-    add_to_library(paper, result.verdict.decision)
+    add_to_library(paper, result.verdict.decision, result.verdict.reason)
     return paper
 
 
