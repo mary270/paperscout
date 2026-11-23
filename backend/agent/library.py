@@ -76,6 +76,20 @@ class Library:
     def remove(self, arxiv_id):
         self.collection.delete(ids=[arxiv_id])
 
+    def get(self, arxiv_id):
+        """The saved paper with this arXiv id, as a Match with similarity 1.0, or None."""
+        saved = self.collection.get(ids=[arxiv_id], include=['metadatas'])
+        if not saved['ids']:
+            return None
+        metadata = saved['metadatas'][0]
+        return Match(
+            arxiv_id,
+            metadata.get('title', ''),
+            metadata.get('decision', ''),
+            1.0,
+            metadata.get('reason', ''),
+        )
+
     def ids(self):
         return set(self.collection.get(include=[])['ids'])
 
@@ -113,10 +127,9 @@ class Library:
         The same arXiv id is always a duplicate. Otherwise the most similar saved paper is a
         duplicate when its similarity reaches DUPLICATE_THRESHOLD.
         """
-        if arxiv_id in self.ids():
-            saved = self.collection.get(ids=[arxiv_id], include=['metadatas'])
-            metadata = saved['metadatas'][0]
-            return Match(arxiv_id, metadata.get('title', ''), metadata.get('decision', ''), 1.0)
+        same = self.get(arxiv_id)
+        if same is not None:
+            return same
         best = self.search(document_text(title, abstract), n_results=1)
         if best and best[0].is_duplicate:
             return best[0]
@@ -160,15 +173,19 @@ def run_tool(library, arguments):
     arxiv_id = arguments.get('arxiv_id') or None
     try:
         matches = library.search(text)
-        if arxiv_id and arxiv_id in library.ids():
-            exact = next((m for m in matches if m.arxiv_id == arxiv_id), None)
-            duplicate = exact or Match(arxiv_id, '', '', 1.0)
+        # The same arXiv id is the paper itself, whatever text was searched with: report
+        # it as similarity 1.0, not the score of the (perhaps shortened) search text.
+        same = library.get(arxiv_id) if arxiv_id else None
+        if same is not None:
+            duplicate = {**same.to_dict(), 'why': 'same_arxiv_id'}
+        elif matches and matches[0].is_duplicate:
+            duplicate = {**matches[0].to_dict(), 'why': 'near_copy'}
         else:
-            duplicate = matches[0] if matches and matches[0].is_duplicate else None
+            duplicate = None
     except Exception as error:  # noqa: BLE001 - a storage failure goes back as data
         return {'ok': False, 'error': f'The library could not be searched: {error}'}
     return {
         'ok': True,
-        'duplicate': duplicate.to_dict() if duplicate else None,
+        'duplicate': duplicate,
         'matches': [match.to_dict() for match in matches],
     }

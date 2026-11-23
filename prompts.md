@@ -404,3 +404,11 @@ tools, with hooks enforcing four rules, and path tests against a scripted model.
     every call resends the whole conversation, including long tool results.
   - 67 to 149 seconds per paper. The arXiv timeout explains 30 s of it. The rest is
     probably waiting for Groq's per-minute token limit; that is not measured yet.
+- **Bug found in my own test run:** `judge_paper 1604.01685` printed "DUPLICATE of
+  1604.01685 (similarity 0.761)". The model had searched with a shortened text, so the
+  paper's own library entry scored 0.761, and for a same-id match the tool reused that
+  score; its result even said `"duplicate": false` inside the duplicate. A same-id match
+  now always reports similarity 1.0, and every duplicate says why (`same_arxiv_id` or
+  `near_copy`). Three tests pin it, one with that exact short search. The run also shows
+  that near-copy detection depends on the model passing the full title and abstract; in
+  W2-5b the loop will supply the fetched paper's text itself.
