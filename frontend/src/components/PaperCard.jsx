@@ -1,4 +1,5 @@
 import CorrectionForm from './CorrectionForm.jsx'
+import PaperGlance from './PaperGlance.jsx'
 
 function authorLine(authors) {
   if (authors.length <= 3) return authors.join(', ')
@@ -106,6 +107,7 @@ export default function PaperCard({ paper, highlight = false, onCorrected = () =
           {modelVerdict.reason}
         </p>
       )}
+      <PaperGlance paper={paper} open={highlight} onUpdated={onCorrected} />
       {verdict && (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs text-muted">

@@ -45,6 +45,11 @@ class Paper(models.Model):
     abs_url = models.URLField()
     pdf_url = models.URLField()
     comment = models.TextField(blank=True)
+    # The paper at a glance (agent/crux.py): problem, gap, approach, results, limitations and
+    # future work, each with its source. Empty until made; crux_error says why it failed.
+    crux = models.JSONField(null=True, blank=True)
+    crux_basis = models.CharField(max_length=20, blank=True)  # full_text or abstract_only
+    crux_error = models.CharField(max_length=300, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

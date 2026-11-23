@@ -66,12 +66,23 @@ class E2EArxivClient:
         return paper
 
 
+class E2EFullText:
+    """No HTML version for the stand-in papers: the summary uses the abstract."""
+
+    def sections(self, arxiv_id, version=None):
+        from agent.fulltext import Sections
+
+        return Sections(arxiv_id, {}, {})
+
+
 class E2EModel:
     """Plays the agent's turns, the same way every time: fetch, topic, library search, then
     keep for papers about brain tumours and skip for the rest. A near-copy is stopped by the
     loop itself after the library search."""
 
     def chat(self, messages, **options):
+        if options.get('tool_choice') == 'give_crux':
+            return self.crux(messages[0]['content'])
         called = [
             call['function']['name']
             for message in messages
@@ -100,6 +111,24 @@ class E2EModel:
                 'reason': 'Road scenes from a car camera, with no medical images.',
             }
         return self.answer('give_verdict', arguments)
+
+    def crux(self, text):
+        glioma = 'glioma' in text.lower()
+        point = {'source': 'abstract'}
+        arguments = {
+            'problem': {
+                **point,
+                'text': 'Segmenting gliomas in multi-sequence MRI.'
+                if glioma
+                else 'Detecting road lanes at night.',
+            },
+            'research_gap': {'text': '', 'source': 'not_stated'},
+            'approach': {**point, 'text': 'A small U-Net.' if glioma else 'A car camera model.'},
+            'results': {**point, 'text': 'Dice 0.90.' if glioma else 'Lanes found at night.'},
+            'limitations': {'text': '', 'source': 'not_stated'},
+            'future_work': {'text': '', 'source': 'not_stated'},
+        }
+        return self.answer('give_crux', arguments)
 
     @staticmethod
     def answer(name, arguments):

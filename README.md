@@ -217,6 +217,32 @@ First live run on Groq (`judge_paper`, 23 November 2026):
 The rules worked, but the agent uses 5 to 20 times the tokens of the Week 1 judge, and the
 runs took 67 to 149 seconds. Shorter tool results come in W2-5b.
 
+### The paper at a glance
+
+After the verdict, each paper gets a short summary on its card: **research problem,
+research gap, what it does, results, limitations and future work**, each with the part of
+the paper it came from (abstract, introduction, conclusion, ...). This helps when I have
+collected 10 to 15 papers for a problem and need to decide which to read in full.
+
+- The introduction, conclusion, limitations and future work are not in the abstract, so
+  they are read from **arXiv's HTML version** of the paper (`arxiv.org/html/<id>`,
+  `backend/agent/fulltext.py`), with the same 3-second throttle and a cache. Only those
+  sections are sent to the model, each cut to a length.
+- When a paper has no HTML version, the summary uses the abstract, and the card says so.
+- Every point names its source, or says **"Not stated in the paper"**. The model is told
+  never to fill a point by guessing, and a point without a source is refused.
+- It does not change the verdict, which is still judged on the abstract (as the eval
+  measures). If the summary fails, the verdict is kept and the card offers to try again.
+
+```bash
+cd backend
+uv run python manage.py crux 2611.17712     # print it for any paper
+uv run python manage.py crux --missing      # make it for saved papers without one
+```
+
+This changes one limit from the proposal ("abstracts only"): the paper is still arXiv
+only, but the summary reads the introduction and conclusion from arXiv's HTML.
+
 ### Comparing with saved papers
 
 `compare_with_saved` (`backend/agent/compare.py`) is for unclear papers. It returns the 3
@@ -340,6 +366,7 @@ and a held-out set (30 papers, 12 relevant). How to label and split:
 | Method | Path | What it does |
 | --- | --- | --- |
 | GET | `/api/v1/topic/` | The current topic: `{"text", "updated_at", "is_default"}` |
+| POST | `/api/v1/papers/<id>/crux/` | Make (or remake) the paper at a glance |
 | POST | `/api/v1/papers/<id>/correct/` | `{"decision": "keep" or "skip", "note": "..."}`: correct the verdict (201 with the paper, its new verdict and the model's) |
 | PUT | `/api/v1/topic/` | `{"text": "..."}` (20 to 1000 characters): replace the topic |
 | GET | `/api/v1/health/` | `{"status": "ok", "database": "ok"}`, or 503 when the database cannot be reached |
