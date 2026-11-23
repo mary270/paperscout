@@ -595,3 +595,24 @@ Playwright test.
   keep 0.78) were marked read first; "Answer or Defer?" (new, keep 0.62) came third. Both
   new papers took the unclear path. 69 s of the request was waiting for Groq's per-minute
   token limit, so for a demo the papers should be judged beforehand.
+
+## Week 3: a labelling page for the eval (23 November 2026)
+
+**Prompt:** label the eval papers faster than in Excel, before the 25 November deadline.
+
+**What came back:** `/label/` (local development only): one paper at a time, Yes / No /
+Skip with keyboard keys, a note, Undo, and progress. Answers are written into
+`eval/candidates.csv` with an atomic rewrite (`evals/labelling.py`). 13 new tests (369 in
+total).
+
+**What I changed or checked:**
+
+- **A queue bug a test caught:** the queue was rebuilt after every answer starting from the
+  first group, so the page would have shown tumour papers again and again. It now starts
+  from the group with the fewest labels.
+- `order.index()` inside a sort key failed (a list being sorted is empty while it sorts);
+  group positions are recorded first.
+- Skip first showed the same paper again; skipped ids are now sent to the server and left
+  out for the session.
+- The labels are mine: I only viewed the page in the browser to check it, and answered
+  nothing.
