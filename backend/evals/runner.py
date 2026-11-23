@@ -50,6 +50,19 @@ def load_eval_set(path):
     return papers
 
 
+def pilot(papers, correction_size=10, held_out_per_label=5):
+    """The small eval Groq's free tier can finish in a day or two: the first
+    `correction_size` correction papers, and the first `held_out_per_label` held-out papers
+    of each label, so the held-out set is balanced. The order is the eval set's, so the
+    choice is fixed and not picked by results."""
+    chosen = [p for p in papers if p.split == 'correction'][:correction_size]
+    for label in (True, False):
+        chosen += [p for p in papers if p.split == 'held_out' and p.relevant == label][
+            :held_out_per_label
+        ]
+    return chosen
+
+
 def correction_note(paper):
     """The note stored with a correction: mine when I wrote one, otherwise plain words."""
     if paper.note.strip():

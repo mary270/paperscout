@@ -4,7 +4,16 @@ import tempfile
 from pathlib import Path
 from unittest import TestCase
 
-from evals.runner import EvalPaper, Memory, Results, StopRun, changed, metrics, run_eval
+from evals.runner import (
+    EvalPaper,
+    Memory,
+    Results,
+    StopRun,
+    changed,
+    metrics,
+    pilot,
+    run_eval,
+)
 from papers.library import memory_corrections, memory_library
 
 PAPERS = [
@@ -153,3 +162,19 @@ class RunnerTests(TestCase):
         m = metrics(records)
 
         self.assertEqual((m['papers'], m['errors'], m['tp'], m['recall']), (2, 1, 1, 1.0))
+
+
+class PilotTests(TestCase):
+    def test_first_correction_papers_and_a_balanced_held_out_set(self):
+        papers = [EvalPaper(f'c{n}', 'correction', n % 2 == 0, '', '') for n in range(5)] + [
+            EvalPaper('y1', 'held_out', True, '', ''),
+            EvalPaper('n1', 'held_out', False, '', ''),
+            EvalPaper('y2', 'held_out', True, '', ''),
+            EvalPaper('y3', 'held_out', True, '', ''),
+            EvalPaper('n2', 'held_out', False, '', ''),
+            EvalPaper('n3', 'held_out', False, '', ''),
+        ]
+
+        chosen = [p.arxiv_id for p in pilot(papers, correction_size=3, held_out_per_label=2)]
+
+        self.assertEqual(chosen, ['c0', 'c1', 'c2', 'y1', 'y2', 'n1', 'n2'])

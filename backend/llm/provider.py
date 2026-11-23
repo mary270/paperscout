@@ -65,8 +65,19 @@ def parse_tool_calls(message):
 class ChatProvider:
     """One OpenAI-compatible chat endpoint: Groq or Ollama."""
 
-    def __init__(self, settings, http=None, sleep=time.sleep, clock=time.monotonic):
+    def __init__(
+        self,
+        settings,
+        http=None,
+        sleep=time.sleep,
+        clock=time.monotonic,
+        max_wait_seconds=MAX_WAIT_SECONDS,
+        max_retries=MAX_RETRIES,
+    ):
         self.settings = settings
+        # The app gives up fast so the next provider can answer; the eval waits longer.
+        self.max_wait_seconds = max_wait_seconds
+        self.max_retries = max_retries
         self.name = settings.name
         self.model = settings.model
         self.http = http or httpx.Client(timeout=settings.timeout_seconds)
@@ -117,7 +128,7 @@ class ChatProvider:
         if self.settings.api_key:
             headers['Authorization'] = f'Bearer {self.settings.api_key}'
         url = f'{self.settings.base_url}/chat/completions'
-        for attempt in range(MAX_RETRIES + 1):
+        for attempt in range(self.max_retries + 1):
             try:
                 response = self.http.post(url, json=body, headers=headers)
             except httpx.TimeoutException as error:
@@ -131,7 +142,7 @@ class ChatProvider:
             if response.status_code != 429:
                 return response
             wait = self.retry_after(response, attempt)
-            if attempt == MAX_RETRIES or wait > MAX_WAIT_SECONDS:
+            if attempt == self.max_retries or wait > self.max_wait_seconds:
                 raise ModelError(
                     self.name,
                     RATE_LIMIT,

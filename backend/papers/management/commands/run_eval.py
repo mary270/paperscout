@@ -1,4 +1,4 @@
-"""python manage.py run_eval [--phase correction|before|after] [--limit N] [--report]
+"""python manage.py run_eval [--pilot] [--phase correction|before|after] [--limit N] [--report]
 
 Runs the eval (evals/runner.py) with the real agent on Groq only: no Ollama failover, so a
 Groq rate limit cannot quietly swap in the small local model. The fallback model still
@@ -8,7 +8,6 @@ command again to resume. --report only prints and writes the results table.
 
 import json
 import os
-import re
 import time
 import uuid
 from pathlib import Path
@@ -18,7 +17,17 @@ from django.core.management.base import BaseCommand, CommandError
 
 from agent.judge import MODEL_UNAVAILABLE, JudgeError
 from agent.loop import Tools, run_agent
-from evals.runner import PHASES, Memory, Results, StopRun, changed, load_eval_set, metrics, run_eval
+from evals.runner import (
+    PHASES,
+    Memory,
+    Results,
+    StopRun,
+    changed,
+    load_eval_set,
+    metrics,
+    pilot,
+    run_eval,
+)
 from llm import ChatProvider, providers_from_env
 from papers import services
 from papers.agent_log import log_step
@@ -26,27 +35,18 @@ from papers.management.console import tolerate_unprintable_characters
 from papers.models import Topic
 
 EVAL_DIR = Path(settings.BASE_DIR).parent / 'eval'
-MAX_COOLDOWN_SECONDS = 30 * 60
-MAX_COOLDOWNS = 6
-
-
-class CoolDown(Exception):
-    def __init__(self, seconds):
-        super().__init__(seconds)
-        self.seconds = seconds
-
-
-def asked_wait(message):
-    """The seconds in "Rate limit reached (asked to wait 338 s)", or None."""
-    match = re.search(r'asked to wait (\d+) s', message)
-    return float(match.group(1)) if match else None
+# Groq's free tier asks for waits of a few minutes once its per-minute token budget is
+# used up. The eval waits inside the request (no restart of the paper, no wasted tokens);
+# a longer wait means the daily limit, so the run stops and resumes later.
+EVAL_MAX_WAIT_SECONDS = 15 * 60
+EVAL_MAX_RETRIES = 8
 
 
 def groq_only():
     (groq,) = providers_from_env({**os.environ, 'LLM_PROVIDERS': 'groq'})
     if groq.problem:
         raise CommandError(groq.problem)
-    return ChatProvider(groq)
+    return ChatProvider(groq, max_wait_seconds=EVAL_MAX_WAIT_SECONDS, max_retries=EVAL_MAX_RETRIES)
 
 
 def real_memory():
@@ -79,6 +79,11 @@ class Command(BaseCommand):
         )
         parser.add_argument('--limit', type=int, help='Judge at most N papers this time.')
         parser.add_argument('--report', action='store_true', help='Only print the results.')
+        parser.add_argument(
+            '--pilot',
+            action='store_true',
+            help='The small eval: the first 10 correction papers and 10 held-out (5 yes, 5 no).',
+        )
         parser.add_argument('--results', type=Path, default=EVAL_DIR / 'results' / 'groq.jsonl')
 
     def handle(self, *args, **options):
@@ -87,6 +92,8 @@ class Command(BaseCommand):
         if not eval_set.exists():
             raise CommandError('eval/eval_set.csv not found. Run: manage.py eval_split --all')
         papers = load_eval_set(eval_set)
+        if options['pilot']:
+            papers = pilot(papers)
         results = Results(options['results'])
 
         if not options['report']:
@@ -95,17 +102,6 @@ class Command(BaseCommand):
             topic = Topic.current_text
 
             def judge(arxiv_id, memory):
-                # Groq's cool-downs (asked to wait a few minutes) are waited out, so the
-                # eval can run unattended; a longer wait means the daily limit: stop.
-                for _ in range(MAX_COOLDOWNS):
-                    try:
-                        return judge_once(arxiv_id, memory)
-                    except CoolDown as wait:
-                        self.stdout.write(f'  Groq asked to wait {wait.seconds:.0f} s; waiting.')
-                        time.sleep(wait.seconds + 5)
-                raise StopRun(f'still rate limited after {MAX_COOLDOWNS} waits')
-
-            def judge_once(arxiv_id, memory):
                 tools = Tools(
                     arxiv_client=arxiv_client,
                     library_store=memory.library,
@@ -119,9 +115,6 @@ class Command(BaseCommand):
                     )
                 except JudgeError as error:
                     if error.kind == MODEL_UNAVAILABLE and 'Rate limit' in error.message:
-                        seconds = asked_wait(error.message)
-                        if seconds is not None and seconds <= MAX_COOLDOWN_SECONDS:
-                            raise CoolDown(seconds) from error
                         raise StopRun(error.message) from error
                     return {
                         'error': error.message,
