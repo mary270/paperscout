@@ -17,7 +17,7 @@ Phase 3 project for the Arbisoft internship (web track). The proposal was approv
 | --- | --- | --- |
 | 1 | Scaffold, model interface (Groq and Ollama), paste a link and get a verdict | Done: paste to verdict end to end, with a Playwright test. Eval candidates collected; labelling in progress |
 | 2 | Memory, corrections, the unclear path, retry and fallback, trace view | Done: memory, library, corrections, the agent loop, fallback, trace view, paper at a glance; 95% test coverage |
-| 3 | Supervisor, digest, MCP server, eval on both models, deployment | In progress: supervisor and digest (backend) done |
+| 3 | Supervisor, digest, MCP server, eval on both models, deployment | In progress: supervisor, digest and the Ask box on the page done; eval next |
 | Final | Code freeze, README, presentation, demo video | Not started |
 
 ## Architecture
@@ -240,6 +240,16 @@ cd backend
 uv run python manage.py ask "Which 3 of these should I read first? 2611.13912 2611.24440 2611.17712"
 uv run python manage.py ask "What was new for me this week?"
 ```
+
+**On the page** there is one box. A single arXiv link is judged directly, as before.
+Several links, or words ("Which 3 of these should I read first? ...", "What was new for me
+this week?"), go to the supervisor, and the answer appears above the reading list: the
+reading order with the papers to read first marked, each with why, and any paper that could
+not be judged. Enter sends; Shift+Enter adds a line.
+
+Speed: papers already in the reading list are instant. A new paper takes the full agent run
+and its summary; on Groq's free tier this was 8 to 88 seconds per paper, mostly waiting for
+the per-minute token limit (69 s of waiting in one request with two new papers).
 
 ### The trace view
 

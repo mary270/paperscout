@@ -6,6 +6,7 @@ time and spend no Groq tokens.
 """
 
 import json
+import re
 
 from agent.arxiv import NOT_FOUND, ArxivError, Paper
 from agent.arxiv_ids import parse_arxiv_id
@@ -42,6 +43,27 @@ E2E_PAPERS = {
         pdf_url='https://arxiv.org/pdf/2611.00002v1',
     ),
 }
+# Two more for the "which should I read first?" test: one on topic, one not.
+E2E_PAPERS['2611.00004'] = Paper(
+    **{
+        **E2E_PAPERS['2611.00001'].to_dict(),
+        'arxiv_id': '2611.00004',
+        'title': 'Meningioma Detection in Contrast-Enhanced Brain MRI',
+        'abstract': 'We detect meningiomas, a brain tumor, in contrast-enhanced MRI scans.',
+        'abs_url': 'https://arxiv.org/abs/2611.00004v1',
+        'pdf_url': 'https://arxiv.org/pdf/2611.00004v1',
+    }
+)
+E2E_PAPERS['2611.00005'] = Paper(
+    **{
+        **E2E_PAPERS['2611.00002'].to_dict(),
+        'arxiv_id': '2611.00005',
+        'title': 'Crop Field Segmentation in Satellite Images',
+        'abstract': 'We segment crop fields in satellite images of farmland.',
+        'abs_url': 'https://arxiv.org/abs/2611.00005v1',
+        'pdf_url': 'https://arxiv.org/pdf/2611.00005v1',
+    }
+)
 # A re-posted copy of the glioma paper under another id: the library should stop it.
 E2E_PAPERS['2611.00003'] = Paper(
     **{
@@ -83,6 +105,10 @@ class E2EModel:
     def chat(self, messages, **options):
         if options.get('tool_choice') == 'give_crux':
             return self.crux(messages[0]['content'])
+        if options.get('tool_choice') == 'make_plan':
+            return self.plan(messages[0]['content'])
+        if options.get('tool_choice') == 'give_ranking':
+            return self.ranking(messages[0]['content'])
         called = [
             call['function']['name']
             for message in messages
@@ -111,6 +137,26 @@ class E2EModel:
                 'reason': 'Road scenes from a car camera, with no medical images.',
             }
         return self.answer('give_verdict', arguments)
+
+    def plan(self, text):
+        lowered = text.lower()
+        found = int(re.search(r'Papers found in it: (\d+)', text).group(1))
+        if found == 0 and ('new' in lowered or 'week' in lowered):
+            intent = 'digest'
+        elif found > 1:
+            intent = 'rank'
+        elif found == 1:
+            intent = 'judge'
+        else:
+            intent = 'unsupported'
+        return self.answer('make_plan', {'intent': intent, 'understood': f'E2E plan: {intent}.'})
+
+    def ranking(self, text):
+        # Highest score first, as the papers' verdict lines give it.
+        papers = re.findall(r'arxiv_id: (\S+)\n  title: (.+)\n  verdict: \w+ ([\d.]+)', text)
+        ordered = sorted(papers, key=lambda p: -float(p[2]))
+        order = [{'arxiv_id': i, 'why': f'Score {float(s):.2f}: {t[:40]}.'} for i, t, s in ordered]
+        return self.answer('give_ranking', {'order': order, 'summary': 'E2E ranking by score.'})
 
     def crux(self, text):
         glioma = 'glioma' in text.lower()

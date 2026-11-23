@@ -198,13 +198,13 @@ describe('paste box', () => {
     render(<App />)
     await screen.findAllByRole('article')
 
-    await user.type(screen.getByLabelText('arXiv link or id'), 'https://arxiv.org/abs/2611.00007')
+    await user.type(screen.getByLabelText('arXiv links or a question'), 'https://arxiv.org/abs/2611.00007')
     await user.click(screen.getByRole('button', { name: 'Judge paper' }))
 
     await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(2))
     expect(screen.getAllByRole('article')[0]).toHaveTextContent('Paper number 7')
     expect(screen.getByText('2 papers')).toBeInTheDocument()
-    expect(screen.getByLabelText('arXiv link or id')).toHaveValue('')
+    expect(screen.getByLabelText('arXiv links or a question')).toHaveValue('')
     expect(calls.find((c) => c.method === 'POST').body).toEqual({
       paper: 'https://arxiv.org/abs/2611.00007',
     })
@@ -223,7 +223,7 @@ describe('paste box', () => {
     const user = userEvent.setup()
     render(<App />)
 
-    await user.type(screen.getByLabelText('arXiv link or id'), '2611.00007')
+    await user.type(screen.getByLabelText('arXiv links or a question'), '2611.00007')
     await user.click(screen.getByRole('button', { name: 'Judge paper' }))
 
     expect(screen.getByRole('button', { name: 'Judging…' })).toBeDisabled()
@@ -242,7 +242,7 @@ describe('paste box', () => {
     render(<App />)
     await screen.findAllByRole('article')
 
-    await user.type(screen.getByLabelText('arXiv link or id'), '2611.00001')
+    await user.type(screen.getByLabelText('arXiv links or a question'), '2611.00001')
     await user.click(screen.getByRole('button', { name: 'Judge paper' }))
 
     expect(await screen.findByText(/Already in your reading list/)).toBeInTheDocument()
@@ -265,7 +265,7 @@ describe('paste box', () => {
     render(<App />)
     await screen.findAllByRole('article')
 
-    await user.type(screen.getByLabelText('arXiv link or id'), '2611.09999')
+    await user.type(screen.getByLabelText('arXiv links or a question'), '2611.09999')
     await user.click(screen.getByRole('button', { name: 'Judge paper' }))
 
     expect(
@@ -282,19 +282,19 @@ describe('paste box', () => {
       'GET /api/v1/papers/': () => jsonResponse(200, page([])),
       'POST /api/v1/papers/': () =>
         jsonResponse(400, {
-          error: '"glioma" is not an arXiv id or link.',
-          kind: 'invalid_id',
+          error: 'arXiv has no paper with id 2611.99999.',
+          kind: 'fetch_failed',
         }),
     })
     const user = userEvent.setup()
     render(<App />)
 
-    await user.type(screen.getByLabelText('arXiv link or id'), 'glioma')
+    await user.type(screen.getByLabelText('arXiv links or a question'), '2611.99999')
     await user.click(screen.getByRole('button', { name: 'Judge paper' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('is not an arXiv id or link')
-    expect(screen.getByLabelText('arXiv link or id')).toHaveValue('glioma')
-    expect(screen.getByLabelText('arXiv link or id')).toHaveAttribute('aria-invalid', 'true')
+    expect(await screen.findByRole('alert')).toHaveTextContent('arXiv has no paper with id 2611.99999')
+    expect(screen.getByLabelText('arXiv links or a question')).toHaveValue('2611.99999')
+    expect(screen.getByLabelText('arXiv links or a question')).toHaveAttribute('aria-invalid', 'true')
   })
 
   test('asks for a link instead of sending an empty paste', async () => {
@@ -304,7 +304,7 @@ describe('paste box', () => {
 
     await user.click(screen.getByRole('button', { name: 'Judge paper' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Paste an arXiv link or id')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Paste an arXiv link')
     expect(calls.some((c) => c.method === 'POST')).toBe(false)
   })
 
@@ -320,10 +320,10 @@ describe('paste box', () => {
     await user.click(screen.getByRole('button', { name: 'Skip' }))
     await screen.findByText('Skipped paper 2')
 
-    await user.type(screen.getByLabelText('arXiv link or id'), '2611.00007')
+    await user.type(screen.getByLabelText('arXiv links or a question'), '2611.00007')
     await user.click(screen.getByRole('button', { name: 'Judge paper' }))
 
-    await waitFor(() => expect(screen.getByLabelText('arXiv link or id')).toHaveValue(''))
+    await waitFor(() => expect(screen.getByLabelText('arXiv links or a question')).toHaveValue(''))
     expect(screen.getAllByRole('article')).toHaveLength(1)
   })
 })

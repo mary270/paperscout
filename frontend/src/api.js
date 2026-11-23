@@ -127,3 +127,21 @@ export async function getTrace(id) {
   }
   return body
 }
+
+// A request in plain words: the supervisor judges any papers in it, then ranks them or
+// writes the digest. Can take a few minutes when many papers are new.
+export async function askPaperScout(request) {
+  const response = await send('/api/v1/ask/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ request }),
+  })
+  const body = await readJson(response)
+  if (body === null) {
+    throw new Error(NOT_RUNNING)
+  }
+  if (!response.ok) {
+    throw new Error(body.error ?? `The API answered ${response.status}.`)
+  }
+  return body
+}

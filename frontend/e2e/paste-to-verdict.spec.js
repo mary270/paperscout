@@ -11,7 +11,7 @@ test('paste links, get verdicts, filter the reading list', async ({ page }) => {
   await expect(page.getByText('API connected')).toBeVisible()
   await expect(page.getByText(/Paste an arXiv link above/)).toBeVisible()
 
-  const box = page.getByLabel('arXiv link or id')
+  const box = page.getByLabel('arXiv links or a question')
   const judge = page.getByRole('button', { name: 'Judge paper' })
   const cards = page.getByRole('article')
 
@@ -62,15 +62,17 @@ test('paste links, get verdicts, filter the reading list', async ({ page }) => {
   await expect(page.getByText(/similarity 1\.00/)).toBeVisible()
   await expect(cards).toHaveCount(2)
 
-  // Errors keep the text so it can be fixed.
+  // Words with no paper go to the supervisor, which says what PaperScout can do.
   await box.fill('glioma segmentation')
-  await judge.click()
-  await expect(page.getByRole('alert')).toContainText('is not an arXiv id or link')
-  await expect(box).toHaveValue('glioma segmentation')
+  await page.getByRole('button', { name: 'Ask PaperScout' }).click()
+  await expect(page.getByText('PaperScout cannot do that')).toBeVisible()
+  await page.getByRole('button', { name: 'Close' }).click()
 
+  // A single link arXiv does not have: the error, with the text kept to fix.
   await box.fill('2611.99999')
   await judge.click()
   await expect(page.getByRole('alert')).toContainText('arXiv has no paper with id 2611.99999')
+  await expect(box).toHaveValue('2611.99999')
   await expect(cards).toHaveCount(2)
 
   // The filters ask the API for keep or skip only.
@@ -117,4 +119,39 @@ test('edit the research topic and keep it after a reload', async ({ page }) => {
   await page.reload()
   await expect(page.getByText(topic)).toBeVisible()
   await expect(page.getByText(/Papers already judged keep their verdict/)).toBeVisible()
+})
+
+test('ask which papers to read first, then what was new this week', async ({ page }) => {
+  await page.goto('/')
+  const box = page.getByLabel('arXiv links or a question')
+  const cards = page.getByRole('article')
+
+  // Two new papers and a question: the supervisor judges both, then ranks them.
+  await box.fill('Which of these should I read first? 2611.00004 and 2611.00005')
+  await expect(page.getByText(/2 papers found/)).toBeVisible()
+  await page.getByRole('button', { name: 'Ask PaperScout' }).click()
+
+  const order = page.getByRole('list', { name: 'Reading order' })
+  await expect(order.getByRole('listitem')).toHaveCount(2)
+  const first = order.getByRole('listitem').first()
+  await expect(first).toContainText('Meningioma Detection')
+  await expect(first.getByText('Read first')).toBeVisible()
+  // The satellite paper is judged skip: ranked, but never marked "read first".
+  const second = order.getByRole('listitem').nth(1)
+  await expect(second).toContainText('Crop Field Segmentation')
+  await expect(second.getByText('Read first')).toHaveCount(0)
+
+  // Both were saved along the way and now appear in the reading list.
+  await expect(cards.filter({ hasText: 'Meningioma Detection' })).toHaveCount(1)
+  await expect(cards.filter({ hasText: 'Crop Field Segmentation' })).toHaveCount(1)
+
+  // The weekly digest: the kept papers saved this week, ranked.
+  await box.fill('What was new for me this week?')
+  await box.press('Enter')
+  await expect(page.getByText('What was new for you in the last 7 days')).toBeVisible()
+  await expect(
+    page
+      .getByRole('list', { name: 'Reading order' })
+      .getByRole('link', { name: /Meningioma Detection/ }),
+  ).toBeVisible()
 })

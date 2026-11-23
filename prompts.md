@@ -568,3 +568,30 @@ command. 37 new backend tests (356 in total).
 - After the fixes, the ranking of four saved papers put MicroBT (0.90) first and
   Cityscapes last, and "What was new for me this week?" ranked my 5 kept papers with a
   reason for each.
+
+## Week 3, W3-2: the Ask box on the page (23 November 2026)
+
+**Prompt:** "Start W3-2": the supervisor on the page: paste several links and ask which to
+read first, and the weekly digest.
+
+**What came back:** one box (now a text area). A single link is judged directly; anything
+else goes to `POST /api/v1/ask/`. The answer panel shows the reading order with "Read
+first" marked, why, the summary, papers that failed, and a message for requests PaperScout
+cannot do. The list is read again when new papers were judged. The Playwright stand-in
+model answers the plan and ranking calls. 7 new frontend tests (40 in total) and a third
+Playwright test.
+
+**What I changed or checked:**
+
+- **A bug in the page's link counter:** a full link and the same bare id counted as two
+  papers, because the "arxiv.org/abs/" prefix was kept when comparing. Found by a test.
+- Two words with no paper ("glioma segmentation") now go to the supervisor, which answers
+  that PaperScout cannot do that, instead of the box refusing them as an invalid id. The
+  browser test was changed to match.
+- The browser tests share one database in a run, so the new test uses two new stand-in
+  papers instead of the first test's.
+- **Live, through the running backend:** "Which 2 of these should I read first?" with two
+  new papers and one saved one took 161 s. MicroBT (saved, keep 0.90) and NanoNet (new,
+  keep 0.78) were marked read first; "Answer or Defer?" (new, keep 0.62) came third. Both
+  new papers took the unclear path. 69 s of the request was waiting for Groq's per-minute
+  token limit, so for a demo the papers should be judged beforehand.
