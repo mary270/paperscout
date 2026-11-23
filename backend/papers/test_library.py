@@ -10,12 +10,12 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from agent import arxiv
-from agent.tests.test_judge import GOOD, PAPER, FakeArxiv, FakeModel, answer
+from agent.tests.test_judge import GOOD, PAPER, FakeArxiv, FakeModel
 
 from . import services
 from .models import Paper
 from .test_api import make_paper
-from .test_support import FreshLibrary
+from .test_support import FreshLibrary, agent_turns
 
 TOPIC = 'Brain tumor segmentation in MRI.'
 
@@ -40,7 +40,7 @@ class LibraryInPasteTests(FreshLibrary, TestCase):
             return self.client.post(self.url, {'paper': text}, content_type='application/json')
 
     def test_a_judged_paper_is_added_to_the_library(self):
-        self.paste('2410.01234', answer(GOOD))
+        self.paste('2410.01234', *agent_turns())
 
         self.assertEqual(self.library.ids(), {'2410.01234'})
         match = self.library.search(PAPER.title)[0]
@@ -52,7 +52,7 @@ class LibraryInPasteTests(FreshLibrary, TestCase):
             arxiv_id='2409.00001', title=PAPER.title, abstract=PAPER.abstract, decision='keep'
         )
 
-        response = self.paste('2410.01234')
+        response = self.paste('2410.01234', *agent_turns())
 
         self.assertEqual(response.status_code, 200)
         body = response.json()
@@ -61,7 +61,9 @@ class LibraryInPasteTests(FreshLibrary, TestCase):
         self.assertEqual(body['duplicate']['pasted_arxiv_id'], '2410.01234')
         self.assertEqual(body['duplicate']['pasted_title'], PAPER.title)
         self.assertGreaterEqual(body['duplicate']['similarity'], 0.92)
-        self.assertEqual(self.model.requests, [])
+        self.assertEqual(body['duplicate']['why'], 'near_copy')
+        # The agent found it: fetch, topic, search. It never asked for a verdict.
+        self.assertEqual(len(self.model.requests), 3)
         self.assertEqual(Paper.objects.count(), 1)
 
     def test_a_related_paper_is_judged(self):
@@ -73,7 +75,7 @@ class LibraryInPasteTests(FreshLibrary, TestCase):
             decision='skip',
         )
 
-        response = self.paste('2410.01234', answer(GOOD))
+        response = self.paste('2410.01234', *agent_turns())
 
         self.assertEqual(response.status_code, 201)
         self.assertIsNone(response.json()['duplicate'])
@@ -89,7 +91,7 @@ class LibraryInPasteTests(FreshLibrary, TestCase):
         with (
             mock.patch.object(client, 'request', return_value='<feed/>') as request,
             mock.patch.object(arxiv, 'parse_feed', return_value=PAPER),
-            mock.patch.object(services, 'make_model', return_value=FakeModel(answer(GOOD))),
+            mock.patch.object(services, 'make_model', return_value=FakeModel(*agent_turns())),
             mock.patch.object(services, 'make_arxiv_client', return_value=client),
         ):
             response = self.client.post(
@@ -101,28 +103,33 @@ class LibraryInPasteTests(FreshLibrary, TestCase):
 
     def test_a_broken_library_never_blocks_judging(self):
         broken = mock.Mock()
-        broken.find_duplicate.side_effect = RuntimeError('chroma is down')
+        broken.search.side_effect = RuntimeError('chroma is down')
+        broken.get.side_effect = RuntimeError('chroma is down')
         broken.add.side_effect = RuntimeError('chroma is down')
 
         with (
             mock.patch.object(services, 'make_library', return_value=broken),
             self.assertLogs('papers.services', 'ERROR') as logs,
         ):
-            response = self.paste('2410.01234', answer(GOOD))
+            response = self.paste('2410.01234', *agent_turns())
 
         self.assertEqual(response.status_code, 201)
         self.assertTrue(Paper.objects.exists())
-        self.assertEqual(len(logs.records), 2)
+        # The failed search went back to the agent as data; only the failed add is logged.
+        self.assertEqual(len(logs.records), 1)
 
-    def test_a_library_entry_missing_from_the_database_is_ignored(self):
+    def test_a_library_entry_missing_from_the_database_says_to_sync(self):
+        # The agent's run ends at the duplicate, so it cannot judge the paper anyway (as the
+        # W2-2 code did); the page says how to fix the library instead.
         self.library.add(
             arxiv_id='2409.00001', title=PAPER.title, abstract=PAPER.abstract, decision='keep'
         )
 
-        with self.assertLogs('papers.services', 'WARNING'):
-            response = self.paste('2410.01234', answer(GOOD))
+        response = self.paste('2410.01234', *agent_turns())
 
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.json()['kind'], 'library_out_of_sync')
+        self.assertIn('library sync', response.json()['error'])
 
     def test_a_paper_arxiv_does_not_have_never_reaches_the_library(self):
         class Missing(FakeArxiv):
@@ -194,7 +201,7 @@ class ReasonsInTheLibraryTests(FreshLibrary, TestCase):
     """The library keeps the reason for each paper's latest verdict, for compare_with_saved."""
 
     def test_judging_stores_the_models_reason(self):
-        model = FakeModel(answer(GOOD))
+        model = FakeModel(*agent_turns())
         with (
             mock.patch.object(services, 'make_model', return_value=model),
             mock.patch.object(services, 'make_arxiv_client', return_value=FakeArxiv()),

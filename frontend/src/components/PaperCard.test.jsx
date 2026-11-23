@@ -134,3 +134,21 @@ test('a corrected paper shows both decisions', () => {
     .toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Wrong? Mark as keep' })).toBeInTheDocument()
 })
+
+test('says when the agent took the unclear path or used the fallback model', () => {
+  render(
+    <PaperCard
+      paper={{
+        ...paper,
+        verdict: { ...modelVerdict, attempts: 7, path: 'unclear', fallback_used: true, latency_ms: 4200 },
+      }}
+    />,
+  )
+
+  expect(
+    screen.getByText(
+      'Judged by groq (openai/gpt-oss-120b), 4.2 s, 7 model calls, after the main model failed twice. ' +
+        'Unclear at first, so it checked your corrections and saved papers',
+    ),
+  ).toBeInTheDocument()
+})

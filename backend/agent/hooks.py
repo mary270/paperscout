@@ -15,6 +15,7 @@ from .verdict import UNCLEAR_HIGH, UNCLEAR_LOW
 
 VERDICT = 'give_verdict'
 FETCH = 'fetch_arxiv'
+TOPIC = 'get_topic'
 SEARCH = 'search_library'
 CORRECTIONS = 'find_similar_corrections'
 COMPARE = 'compare_with_saved'
@@ -30,13 +31,28 @@ class Hook:
         return None
 
 
-class FetchBeforeVerdict(Hook):
-    """Rule 1: no verdict on a paper the agent has not read."""
+class ReadBeforeVerdict(Hook):
+    """Rule 1: no verdict before the agent has read the paper and the topic, and checked
+    the library. The library check is what makes the duplicate stop (rule 2) reliable: a
+    model that skipped it could judge a paper that is already saved."""
+
+    MUST_SUCCEED = (FETCH, TOPIC)
+    # The library search must be tried, but may fail: the library is a helper, and a broken
+    # library must never stop the user's papers from being judged.
+    MUST_TRY = (SEARCH,)
 
     def before(self, call, run):
-        if call.name == VERDICT and not run.succeeded(FETCH):
-            return 'Blocked: call fetch_arxiv first. You cannot judge a paper you have not read.'
-        return None
+        if call.name != VERDICT:
+            return None
+        missing = [name for name in self.MUST_SUCCEED if not run.succeeded(name)]
+        missing += [name for name in self.MUST_TRY if name not in run.results]
+        if not missing:
+            return None
+        return 'Blocked: before a verdict, call ' + ', '.join(missing) + '.'
+
+
+# The old name, from W2-5a.
+FetchBeforeVerdict = ReadBeforeVerdict
 
 
 class StopWhenThePaperCannotBeRead(Hook):
@@ -106,10 +122,17 @@ class ToolBudget(Hook):
             )
         return None
 
+    def after(self, call, result, run):
+        # Spent as soon as the last allowed call has run, not only when the next one is
+        # blocked: otherwise an unclear verdict right after would be sent to fetch evidence
+        # the budget no longer allows.
+        if run.tool_calls_made >= self.limit:
+            run.budget_spent = True
+
 
 def default_hooks(tool_budget=DEFAULT_TOOL_BUDGET):
     return [
-        FetchBeforeVerdict(),
+        ReadBeforeVerdict(),
         ToolBudget(tool_budget),
         UnclearNeedsEvidence(),
         StopWhenThePaperCannotBeRead(),

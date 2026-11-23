@@ -16,7 +16,7 @@ Phase 3 project for the Arbisoft internship (web track). The proposal was approv
 | Week | What | State |
 | --- | --- | --- |
 | 1 | Scaffold, model interface (Groq and Ollama), paste a link and get a verdict | Done: paste to verdict end to end, with a Playwright test. Eval candidates collected; labelling in progress |
-| 2 | Memory, corrections, the unclear path, retry and fallback, trace view | In progress: memory, library, corrections, compare_with_saved and the agent loop done; fallback model, page and trace view left |
+| 2 | Memory, corrections, the unclear path, retry and fallback, trace view | In progress: everything but the trace view done; the page judges with the agent |
 | 3 | Supervisor, digest, MCP server, eval on both models, deployment | Not started |
 | Final | Code freeze, README, presentation, demo video | Not started |
 
@@ -175,9 +175,36 @@ are in code, so the paths are reliable and testable:
 4. **A budget of 8 tool calls.** After that, only `give_verdict` is allowed, and it is
    forced.
 
-A paper arXiv does not have stops the run at once. Each run records every model call,
-tool call and block as a step, for the trace view (W2-6). An invalid verdict goes back to
-the model once; the fallback model after a second invalid verdict comes in W2-5b.
+1. (continued) "Read" means `fetch_arxiv` and `get_topic` succeeded and `search_library`
+   was tried. The search may fail without blocking the verdict: the library is a helper.
+
+A paper arXiv does not have stops the run at once. Groq's `tool_use_failed` (a required
+tool call the model did not make) gets one reminder, like a text answer. An invalid verdict
+goes back to the model once; after a second, the **fallback model** (`qwen/qwen3.8-27b` on
+Groq, `LLM_FALLBACK_MODEL`) continues the same conversation, and two invalid verdicts from
+it end the run.
+
+**Keeping it cheap.** Every model call resends the whole conversation, so:
+
+- `search_library`, `find_similar_corrections` and `compare_with_saved` take no arguments.
+  The loop passes them the fetched paper, so the abstract is not repeated in every call,
+  and a duplicate check always uses the full text.
+- The model gets short tool results (top 3 matches, titles and reasons cut); each step
+  keeps the full result for the trace.
+
+**The page uses the agent.** Each verdict records its path (clear or unclear), whether the
+fallback was used, and a `run_id`. Every step is written to `backend/logs/agent.jsonl`
+(not committed), with each model call's time and how much of it was spent waiting for
+the provider's rate limit.
+
+| Path (same papers) | W2-5a | W2-5b |
+| --- | --- | --- |
+| Unclear ("Answer or Defer?") | 16,881 to 19,669 tokens, 37 to 149 s | 10,195 tokens, 11 s |
+| Clear (IDH paper) | 11,425 tokens | 5,680 tokens, 5.6 s |
+| Duplicate | 4,982 tokens | 3,640 to 3,719 tokens |
+
+The rate limit is the slow part: in one duplicate run, 9.0 of 12.8 s were spent waiting for
+Groq's per-minute token limit.
 
 First live run on Groq (`judge_paper`, 23 November 2026):
 

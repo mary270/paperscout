@@ -82,6 +82,11 @@ class Verdict(models.Model):
     # Who gave it: the model, or the user correcting the model. A correction is a verdict
     # too, so the latest verdict is always the one that counts, and the history is kept.
     source = models.CharField(max_length=5, choices=SOURCES, default=MODEL)
+    # The agent's path for a model verdict: clear or unclear (W2-5). Empty for older
+    # verdicts and for the user's corrections.
+    path = models.CharField(max_length=10, blank=True)
+    run_id = models.CharField(max_length=20, blank=True)  # links to the agent log
+    fallback_used = models.BooleanField(default=False)
     decision = models.CharField(max_length=4, choices=DECISIONS)
     score = models.FloatField()
     reason = models.TextField()

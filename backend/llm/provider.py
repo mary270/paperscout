@@ -1,3 +1,4 @@
+import dataclasses
 import json
 import time
 
@@ -104,9 +105,11 @@ class ChatProvider:
             body['tool_choice'] = {'type': 'function', 'function': {'name': tool_choice}}
 
         started = self.clock()
+        self.waited = 0.0
         response = self.post(body)
         latency_ms = round((self.clock() - started) * 1000)
-        return self.parse(response, latency_ms)
+        result = self.parse(response, latency_ms)
+        return dataclasses.replace(result, rate_limit_wait_ms=round(self.waited * 1000))
 
     def post(self, body):
         """Send the request, waiting and trying again while the provider says "slow down"."""
@@ -137,6 +140,7 @@ class ChatProvider:
                     status=429,
                 )
             self.sleep(wait)
+            self.waited += wait
         raise AssertionError('unreachable')  # pragma: no cover
 
     @staticmethod

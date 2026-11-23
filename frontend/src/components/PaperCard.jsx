@@ -14,6 +14,18 @@ function formatDate(iso) {
   })
 }
 
+// "Judged by groq (openai/gpt-oss-120b), 4.2 s, 5 model calls, unclear: checked your
+// corrections and saved papers". attempts counts model calls since the agent (W2-5).
+function judgedBy(verdict) {
+  const parts = [`Judged by ${verdict.provider} (${verdict.model})`]
+  parts.push(`${(verdict.latency_ms / 1000).toFixed(1)} s`)
+  if (verdict.attempts > 1) parts.push(`${verdict.attempts} model calls`)
+  if (verdict.fallback_used) parts.push('after the main model failed twice')
+  let text = parts.join(', ')
+  if (verdict.path === 'unclear') text += '. Unclear at first, so it checked your corrections and saved papers'
+  return text
+}
+
 function DecisionBadge({ decision }) {
   const keep = decision === 'keep'
   return (
@@ -99,9 +111,7 @@ export default function PaperCard({ paper, highlight = false, onCorrected = () =
           <p className="text-xs text-muted">
             {corrected && modelVerdict
               ? `Judged by ${modelVerdict.provider} (${modelVerdict.model}), then corrected by you`
-              : `Judged by ${verdict.provider} (${verdict.model}), ${(verdict.latency_ms / 1000).toFixed(1)} s${
-                  verdict.attempts > 1 ? `, ${verdict.attempts} attempts` : ''
-                }`}
+              : judgedBy(verdict)}
           </p>
           <CorrectionForm paper={paper} onCorrected={onCorrected} />
         </div>

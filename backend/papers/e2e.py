@@ -67,11 +67,27 @@ class E2EArxivClient:
 
 
 class E2EModel:
-    """Keeps papers that mention brain tumors, skips the rest, always through give_verdict."""
+    """Plays the agent's turns, the same way every time: fetch, topic, library search, then
+    keep for papers about brain tumours and skip for the rest. A near-copy is stopped by the
+    loop itself after the library search."""
 
     def chat(self, messages, **options):
-        paper_text = messages[0]['content'].lower()
-        if 'brain tumor' in paper_text or 'glioma' in paper_text:
+        called = [
+            call['function']['name']
+            for message in messages
+            if message['role'] == 'assistant'
+            for call in message.get('tool_calls') or []
+        ]
+        if 'fetch_arxiv' not in called:
+            pasted = messages[0]['content'].removeprefix('Judge this paper: ')
+            return self.answer('fetch_arxiv', {'paper': pasted})
+        if 'get_topic' not in called:
+            return self.answer('get_topic', {})
+        if 'search_library' not in called:
+            return self.answer('search_library', {})
+        fetched = next(m['content'] for m in messages if m['role'] == 'tool')
+        text = fetched.lower()
+        if 'brain tumor' in text or 'glioma' in text:
             arguments = {
                 'decision': 'keep',
                 'score': 0.91,
@@ -83,7 +99,11 @@ class E2EModel:
                 'score': 0.04,
                 'reason': 'Road scenes from a car camera, with no medical images.',
             }
-        call = ToolCall('e2e_call', 'give_verdict', arguments, json.dumps(arguments))
+        return self.answer('give_verdict', arguments)
+
+    @staticmethod
+    def answer(name, arguments):
+        call = ToolCall(f'e2e_{name}', name, arguments, json.dumps(arguments))
         return ChatResult(
             text='',
             tool_calls=[call],

@@ -105,6 +105,13 @@ class PaperList(generics.ListAPIView):
             return Response(body, status=status.HTTP_200_OK)
         except JudgeError as failure:
             return error(failure.message, failure.kind, JUDGE_ERROR_STATUS[failure.kind])
+        except services.LibraryOutOfSync as stale:
+            return error(
+                f'The library lists {stale} as saved, but the database does not. '
+                'Run: python manage.py library sync',
+                'library_out_of_sync',
+                status.HTTP_409_CONFLICT,
+            )
 
         body = {**PaperSerializer(paper).data, 'already_saved': False, 'duplicate': None}
         return Response(body, status=status.HTTP_201_CREATED)
