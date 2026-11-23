@@ -11,11 +11,13 @@ from django.utils.dateparse import parse_datetime
 
 from agent.arxiv import ArxivClient, FileCache
 from agent.arxiv_ids import InvalidArxivId, parse_arxiv_id
+from agent.judge import JudgeError
 from agent.loop import Tools, run_agent
 from llm import ChatProvider, ModelClient, providers_from_env
 
 from .agent_log import log_step
 from .models import Correction, Paper, Topic, Verdict
+from .trace import save_run
 
 log = logging.getLogger(__name__)
 
@@ -214,18 +216,39 @@ def judge_and_save(text):
         raise AlreadyJudged(saved)
 
     topic = Topic.current_text()
-    result = run_agent(
-        text,
-        model=make_model(),
-        tools=make_tools(),
-        fallback=make_fallback(),
-        on_step=log_step,
-    )
+    # Every step goes to the JSONL log as it happens, and is collected so the run can be
+    # saved for the trace view, even when it fails part-way.
+    seen = {'run_id': '', 'steps': []}
+
+    def on_step(run_id, step):
+        log_step(run_id, step)
+        seen['run_id'] = run_id
+        seen['steps'].append(step)
+
+    try:
+        result = run_agent(
+            text,
+            model=make_model(),
+            tools=make_tools(),
+            fallback=make_fallback(),
+            on_step=on_step,
+        )
+    except JudgeError as failure:
+        save_run(seen['run_id'], text, seen['steps'], outcome='error', error=failure.message)
+        raise
     found = result.paper
 
     if result.outcome == 'duplicate':
         duplicate = result.duplicate
         original = Paper.objects.filter(arxiv_id=duplicate['arxiv_id']).first()
+        save_run(
+            result.run_id,
+            text,
+            result.steps,
+            outcome='duplicate',
+            paper=original,
+            path='duplicate',
+        )
         if original is None:
             raise LibraryOutOfSync(duplicate['arxiv_id'])
         raise AlreadyJudged(
@@ -272,6 +295,7 @@ def judge_and_save(text):
     except IntegrityError:
         # The same paper was pasted twice at once, and the other request saved it first.
         raise AlreadyJudged(Paper.objects.get(arxiv_id=found.arxiv_id)) from None
+    save_run(result.run_id, text, result.steps, outcome='verdict', paper=paper, path=result.path)
     add_to_library(paper, result.verdict.decision, result.verdict.reason)
     add_crux(paper)
     return paper

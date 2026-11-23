@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Correction, Paper, Topic, Verdict
+from .models import AgentRun, AgentStep, Correction, Paper, Topic, Verdict
 
 
 class VerdictInline(admin.TabularInline):
@@ -40,3 +40,25 @@ class VerdictAdmin(admin.ModelAdmin):
 @admin.register(Correction)
 class CorrectionAdmin(admin.ModelAdmin):
     list_display = ['paper', 'corrected', 'verdict', 'note', 'created_at']
+
+
+class AgentStepInline(admin.TabularInline):
+    model = AgentStep
+    extra = 0
+    fields = ['position', 'kind', 'name', 'status', 'summary', 'latency_ms']
+    readonly_fields = fields
+
+
+@admin.register(AgentRun)
+class AgentRunAdmin(admin.ModelAdmin):
+    list_display = [
+        'run_id',
+        'outcome',
+        'path',
+        'paper',
+        'input_tokens',
+        'latency_ms',
+        'created_at',
+    ]
+    list_filter = ['outcome', 'path']
+    inlines = [AgentStepInline]

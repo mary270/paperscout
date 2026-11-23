@@ -31,6 +31,14 @@ test('paste links, get verdicts, filter the reading list', async ({ page }) => {
   await expect(kept.getByText('Paper at a glance')).toBeVisible()
   await expect(kept.getByText(/from the abstract only/)).toBeVisible()
   await expect(kept.getByText('Segmenting gliomas in multi-sequence MRI.')).toBeVisible()
+  // The trace shows what the agent did: read, checked the library, gave its verdict.
+  await kept.getByRole('button', { name: 'Show trace' }).click()
+  await expect(kept.getByText(/Clear: it was sure/)).toBeVisible()
+  const steps = kept.getByRole('list', { name: 'Agent steps' })
+  await expect(steps.getByText(/Read the paper: Glioma Segmentation/)).toBeVisible()
+  await expect(steps.getByText('Read your research topic.')).toBeVisible()
+  await expect(steps.getByText(/Checked your library: it is empty/)).toBeVisible()
+  await expect(steps.getByText('Verdict: keep 0.91')).toBeVisible()
   await expect(box).toHaveValue('')
 
   // An off-topic paper is skipped and goes to the top of the list.

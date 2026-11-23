@@ -1,5 +1,6 @@
 import CorrectionForm from './CorrectionForm.jsx'
 import PaperGlance from './PaperGlance.jsx'
+import TraceView from './TraceView.jsx'
 
 function authorLine(authors) {
   if (authors.length <= 3) return authors.join(', ')
@@ -108,6 +109,7 @@ export default function PaperCard({ paper, highlight = false, onCorrected = () =
         </p>
       )}
       <PaperGlance paper={paper} open={highlight} onUpdated={onCorrected} />
+      {(modelVerdict ?? verdict)?.run_id && <TraceView paperId={paper.id} />}
       {verdict && (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs text-muted">
