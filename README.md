@@ -16,7 +16,7 @@ Phase 3 project for the Arbisoft internship (web track). The proposal was approv
 | Week | What | State |
 | --- | --- | --- |
 | 1 | Scaffold, model interface (Groq and Ollama), paste a link and get a verdict | Done: paste to verdict end to end, with a Playwright test. Eval candidates collected; labelling in progress |
-| 2 | Memory, corrections, the unclear path, retry and fallback, trace view | In progress: topic in memory, the ChromaDB library, corrections and compare_with_saved done |
+| 2 | Memory, corrections, the unclear path, retry and fallback, trace view | In progress: memory, library, corrections, compare_with_saved and the agent loop done; fallback model, page and trace view left |
 | 3 | Supervisor, digest, MCP server, eval on both models, deployment | Not started |
 | Final | Code freeze, README, presentation, demo video | Not started |
 
@@ -160,6 +160,35 @@ trust the number. The Week 3 eval measures whether corrections help.
 cd backend
 uv run python manage.py library corrections "stroke lesion segmentation"
 ```
+
+### The agent loop
+
+`backend/agent/loop.py` turns the judge into an agent: the model chooses its tools, and
+**hooks** (`backend/agent/hooks.py`) check every call before it runs and after. The rules
+are in code, so the paths are reliable and testable:
+
+1. **No verdict before `fetch_arxiv`.** An early `give_verdict` is blocked and the model is
+   told why.
+2. **A duplicate stops the run.** If `search_library` reports one, no verdict is given.
+3. **The unclear rule.** A verdict scored from 0.40 up to 0.70 is blocked until both
+   `find_similar_corrections` and `compare_with_saved` have run.
+4. **A budget of 8 tool calls.** After that, only `give_verdict` is allowed, and it is
+   forced.
+
+A paper arXiv does not have stops the run at once. Each run records every model call,
+tool call and block as a step, for the trace view (W2-6). An invalid verdict goes back to
+the model once; the fallback model after a second invalid verdict comes in W2-5b.
+
+First live run on Groq (`judge_paper`, 23 November 2026):
+
+| Paper | Path | Steps | Tokens |
+| --- | --- | --- | --- |
+| Cityscapes (already saved) | duplicate | fetch, topic, search (1.000), stop | 5,187 |
+| IDH mutation in gliomas | unclear | fetch (timed out, fetched again), topic, search, verdict 0.62 **blocked**, corrections, compare, keep 0.78 | 19,669 |
+| VLM confidence on brain MRI | clear | fetch, topic, search, corrections, skip 0.34 | 11,425 |
+
+The rules worked, but the agent uses 5 to 20 times the tokens of the Week 1 judge, and the
+runs took 67 to 149 seconds. Shorter tool results come in W2-5b.
 
 ### Comparing with saved papers
 
