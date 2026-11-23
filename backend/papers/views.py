@@ -173,3 +173,35 @@ def trace(request, pk):
             status.HTTP_404_NOT_FOUND,
         )
     return Response(AgentRunSerializer(run).data)
+
+
+@api_view(['POST'])
+def ask_view(request):
+    """POST {"request": "..."}: the supervisor reads a free-text request, judges any papers
+    in it, and ranks them or writes a digest when asked. Judging is done one paper at a
+    time, so a request with many new papers takes a while (up to 15 papers)."""
+    from agent.supervisor import RouterError
+
+    from .ask import ask
+
+    text = (request.data.get('request') or '').strip() if isinstance(request.data, dict) else ''
+    if not text:
+        return error(
+            'Ask something, for example: which of these should I read first? 2611.17712 ...',
+            'invalid_request',
+            status.HTTP_400_BAD_REQUEST,
+        )
+    if len(text) > 4000:
+        return error(
+            'Keep the request under 4000 characters.',
+            'invalid_request',
+            status.HTTP_400_BAD_REQUEST,
+        )
+    try:
+        return Response(ask(text))
+    except RouterError as failure:
+        return error(
+            f'The supervisor could not read the request: {failure}',
+            'model_unavailable',
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+        )

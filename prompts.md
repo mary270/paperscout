@@ -544,3 +544,27 @@ least 70% on core logic.
   5 model calls, 7,737 tokens, 6.8 s), made its summary from the full text, and saved a
   trace of 5 tool steps. The model looked for corrections on its own, though it was not
   unsure.
+
+## Week 3, W3-1: the supervisor and the digest worker (23 November 2026)
+
+**Prompt:** "Start W3-1": a supervisor that reads a free-text request and routes it to the
+judge and digest workers, with Pydantic hand-offs.
+
+**What came back:** `agent/supervisor.py` (find arXiv ids in code, the router, the plan,
+`run_supervisor`), `agent/digest.py` (ranking with a check and a by-score fallback),
+`papers/ask.py` (the judge worker, recent kept papers), `POST /api/v1/ask/` and the `ask`
+command. 37 new backend tests (356 in total).
+
+**What I changed or checked, live on my saved papers:**
+
+- The model first decided how many papers to mark "read first" and chose 1 for "which
+  should I read first?". The number is now read by code ("top 3", "which 2", default 5).
+- "Which 3 of these ..." marked 4: the number reader only knew "top/best/first N". It now
+  also reads "which N", "pick N" and "N papers to read".
+- A skipped paper (Cityscapes, 0.05) was marked "read first" when the number covered it.
+  A skip is now never marked read first.
+- The weekly digest marked only 1 paper, because its number was capped by the links in
+  the request, and a digest has none.
+- After the fixes, the ranking of four saved papers put MicroBT (0.90) first and
+  Cityscapes last, and "What was new for me this week?" ranked my 5 kept papers with a
+  reason for each.
