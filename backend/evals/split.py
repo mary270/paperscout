@@ -122,3 +122,32 @@ def write_split(rows, path):
         writer = csv.DictWriter(file, fieldnames=columns, extrasaction='ignore')
         writer.writeheader()
         writer.writerows(rows)
+
+
+def proportional_split(rows, correction_share=0.4, seed=DEFAULT_SEED):
+    """Every labelled paper, split so both sets have the same share of relevant papers
+    (Laraib's note), with `correction_share` of each answer in the correction set.
+
+    For when there are fewer labels than the 50-paper plan needs: 22 yes and 27 no give a
+    correction set of 9 + 11 and a held-out set of 13 + 16, both about 45% relevant.
+    """
+    counts = count(rows)
+    if counts.unclear:
+        raise SplitError('These labels are not yes or no: ' + ', '.join(counts.unclear[:10]))
+    if counts.relevant < 4 or counts.not_relevant < 4:
+        raise SplitError(
+            f'Need at least 4 yes and 4 no; found {counts.relevant} yes and '
+            f'{counts.not_relevant} no.'
+        )
+    rng = random.Random(seed)
+    relevant = spread_pick([r for r in rows if label_of(r) is True], counts.relevant, rng)
+    others = spread_pick([r for r in rows if label_of(r) is False], counts.not_relevant, rng)
+    rng.shuffle(relevant)
+    rng.shuffle(others)
+    yes_in_correction = round(len(relevant) * correction_share)
+    no_in_correction = round(len(others) * correction_share)
+    corrections = relevant[:yes_in_correction] + others[:no_in_correction]
+    held_out = relevant[yes_in_correction:] + others[no_in_correction:]
+    result = [{**row, 'split': 'correction'} for row in corrections]
+    result += [{**row, 'split': 'held_out'} for row in held_out]
+    return sorted(result, key=lambda row: (row['split'], row['arxiv_id']))
