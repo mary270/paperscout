@@ -15,7 +15,7 @@ from pathlib import Path
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
-from agent.judge import MODEL_UNAVAILABLE, JudgeError
+from agent.judge import FETCH_FAILED, MODEL_UNAVAILABLE, JudgeError
 from agent.loop import Tools, run_agent
 from evals.runner import (
     PHASES,
@@ -114,7 +114,10 @@ class Command(BaseCommand):
                         arxiv_id, model=model, tools=tools, fallback=fallback, on_step=log_step
                     )
                 except JudgeError as error:
-                    if error.kind == MODEL_UNAVAILABLE and 'Rate limit' in error.message:
+                    # Groq's daily limit, no internet, or arXiv down: nothing to learn
+                    # about the agent, so stop without recording the paper; run again later
+                    # and it resumes from here.
+                    if error.kind in (MODEL_UNAVAILABLE, FETCH_FAILED):
                         raise StopRun(error.message) from error
                     return {
                         'error': error.message,
@@ -152,9 +155,7 @@ class Command(BaseCommand):
                 )
             except StopRun as stop:
                 self.stdout.write(
-                    self.style.WARNING(
-                        f"Stopped by Groq's limit: {stop}. Run the same command later to resume."
-                    )
+                    self.style.WARNING(f'Stopped: {stop}. Run the same command later to resume.')
                 )
 
         self.write_report(results)
