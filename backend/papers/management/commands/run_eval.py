@@ -8,6 +8,7 @@ command again to resume. --report only prints and writes the results table.
 
 import json
 import os
+import re
 import time
 import uuid
 from pathlib import Path
@@ -25,6 +26,20 @@ from papers.management.console import tolerate_unprintable_characters
 from papers.models import Topic
 
 EVAL_DIR = Path(settings.BASE_DIR).parent / 'eval'
+MAX_COOLDOWN_SECONDS = 30 * 60
+MAX_COOLDOWNS = 6
+
+
+class CoolDown(Exception):
+    def __init__(self, seconds):
+        super().__init__(seconds)
+        self.seconds = seconds
+
+
+def asked_wait(message):
+    """The seconds in "Rate limit reached (asked to wait 338 s)", or None."""
+    match = re.search(r'asked to wait (\d+) s', message)
+    return float(match.group(1)) if match else None
 
 
 def groq_only():
@@ -80,6 +95,17 @@ class Command(BaseCommand):
             topic = Topic.current_text
 
             def judge(arxiv_id, memory):
+                # Groq's cool-downs (asked to wait a few minutes) are waited out, so the
+                # eval can run unattended; a longer wait means the daily limit: stop.
+                for _ in range(MAX_COOLDOWNS):
+                    try:
+                        return judge_once(arxiv_id, memory)
+                    except CoolDown as wait:
+                        self.stdout.write(f'  Groq asked to wait {wait.seconds:.0f} s; waiting.')
+                        time.sleep(wait.seconds + 5)
+                raise StopRun(f'still rate limited after {MAX_COOLDOWNS} waits')
+
+            def judge_once(arxiv_id, memory):
                 tools = Tools(
                     arxiv_client=arxiv_client,
                     library_store=memory.library,
@@ -93,6 +119,9 @@ class Command(BaseCommand):
                     )
                 except JudgeError as error:
                     if error.kind == MODEL_UNAVAILABLE and 'Rate limit' in error.message:
+                        seconds = asked_wait(error.message)
+                        if seconds is not None and seconds <= MAX_COOLDOWN_SECONDS:
+                            raise CoolDown(seconds) from error
                         raise StopRun(error.message) from error
                     return {
                         'error': error.message,
