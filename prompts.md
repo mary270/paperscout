@@ -643,3 +643,28 @@ results saved after every paper so a run can resume) and `manage.py run_eval` (G
   corrections. Only two decisions changed. I reported it as it came out rather than
   rerunning until it looked better. Reading the agent's reasons showed my labels were
   broader than my topic text, which is the next thing to fix (see `eval/README.md`).
+
+## Week 3: strict labels and a second pilot (25 November 2026)
+
+**Prompt:** my labels should only keep papers relevant to my research topic, brain tumour
+detection and segmentation in MRI; switch the papers that do not fit and run the eval again.
+
+**What came back:** a list of my 22 "yes" papers checked against that rule, for me to
+decide. I decided on DART myself (no: BraTS is only one of its benchmarks). 13 labels
+were changed to "no" with the labelling code's own save function, each with a note. The
+split was made again, and the pilot was run again. The run-1 results are kept as
+`*-broad-labels.*`.
+
+**What I changed or checked:**
+
+- **The rule came first, then the labels.** One rule for all 49 papers, before any new
+  run, so the labels were not chosen to fit the results.
+- **The pilot's correction set was unbalanced** with strict labels: the first 10
+  correction papers had only 1 relevant paper. The pilot now takes up to half relevant
+  (4 here), so the agent can be corrected both ways. 3 new tests.
+- **Two more connection drops** during the run: both stopped cleanly with nothing
+  recorded, thanks to the earlier fix, and the run resumed.
+- **Result:** held-out accuracy went from 8 of 10 to 9 of 10 after corrections. One
+  decision changed, from a wrong keep to a right skip. I report it as "moved the right
+  way", not as proof that corrections work: it is one paper, and that paper took the
+  clear path, where the corrections tool is not required.

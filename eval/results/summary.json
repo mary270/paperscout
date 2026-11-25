@@ -1,0 +1,63 @@
+{
+  "correction": {
+    "papers": 10,
+    "errors": 0,
+    "tp": 4,
+    "fp": 2,
+    "fn": 0,
+    "tn": 4,
+    "precision": 0.667,
+    "recall": 1.0,
+    "f1": 0.8,
+    "accuracy": 0.8,
+    "unclear_paths": 7,
+    "fallback_used": 0,
+    "tokens": 101199,
+    "seconds": 526.3,
+    "rate_limit_wait_seconds": 370.0
+  },
+  "before": {
+    "papers": 10,
+    "errors": 0,
+    "tp": 5,
+    "fp": 2,
+    "fn": 0,
+    "tn": 3,
+    "precision": 0.714,
+    "recall": 1.0,
+    "f1": 0.833,
+    "accuracy": 0.8,
+    "unclear_paths": 1,
+    "fallback_used": 0,
+    "tokens": 59394,
+    "seconds": 234.9,
+    "rate_limit_wait_seconds": 175.0
+  },
+  "after": {
+    "papers": 10,
+    "errors": 0,
+    "tp": 5,
+    "fp": 1,
+    "fn": 0,
+    "tn": 4,
+    "precision": 0.833,
+    "recall": 1.0,
+    "f1": 0.909,
+    "accuracy": 0.9,
+    "unclear_paths": 1,
+    "fallback_used": 0,
+    "tokens": 70059,
+    "seconds": 1683.8,
+    "rate_limit_wait_seconds": 1596.0
+  },
+  "changed": [
+    {
+      "arxiv_id": "2609.25978",
+      "title": "Faithful Faithfulness Evaluations: Challenges & Pitfalls Learned from a Breast MRI Case Study",
+      "label": "no",
+      "before": "keep 0.73",
+      "after": "skip 0.35",
+      "now_right": true
+    }
+  ]
+}
