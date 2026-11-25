@@ -157,8 +157,9 @@ benchmark for general anomaly detection. No "no" changed. That left 9 yes and 40
 | held-out, after | 10 (5 yes) | 0.83 | 1.00 | 0.91 | 9 of 10 | 70,059 |
 
 The correction phase recorded 2 corrections, both papers the agent kept and I labelled no
-(an explainability comparison on general images, and class-conditioned explanation
-guidance for medical imaging).
+("Bridging Human and Model Attention: Explainability Analysis of CNN, Mamba, and ViT
+Architectures with Gaze-Based Validation", 2610.12703, and "Learning from the Right
+Regions: Class-Conditioned Explanation Guidance for Medical Imaging", 2610.24381).
 
 **What it shows:** the result moved the right way. Exactly one held-out decision changed:
 the breast MRI faithfulness paper (2609.25978, label no) went from keep 0.73 (wrong) to
