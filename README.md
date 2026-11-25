@@ -17,7 +17,7 @@ Phase 3 project for the Arbisoft internship (web track). The proposal was approv
 | --- | --- | --- |
 | 1 | Scaffold, model interface (Groq and Ollama), paste a link and get a verdict | Done: paste to verdict end to end, with a Playwright test. Eval candidates collected and labelled |
 | 2 | Memory, corrections, the unclear path, retry and fallback, trace view | Done: memory, library, corrections, the agent loop, fallback, trace view, paper at a glance; 95% test coverage |
-| 3 | Supervisor, digest, MCP server, eval on both models, deployment | Supervisor, digest, Ask box, labelling page and a 20-paper pilot eval on Groq done. Cut for the deadline: the MCP server, the full eval on both models, deployment |
+| 3 | Supervisor, digest, MCP server, eval on both models, deployment | Supervisor, digest, Ask box, labelling page, a 20-paper pilot eval on Groq, and the MCP server done. Cut for the deadline: the full eval on both models, deployment |
 | Final | Code freeze, README, presentation, demo video | Not started |
 
 ## Architecture
@@ -447,6 +447,60 @@ held-out papers (5 relevant), on `openai/gpt-oss-120b`. I ran it twice:
 With ten papers and one run each, one paper is the whole difference, so I claim only
 that it moved the right way. Details, and how to run it:
 [eval/README.md](eval/README.md).
+
+## MCP server
+
+PaperScout is also an MCP server, so any MCP client (Claude Desktop, Claude Code, the MCP
+Inspector) can use my library and the agent. It uses the same database, ChromaDB library
+and agent as the app: a paper judged through MCP appears on the page, and the other way
+round. Code: `backend/papers/mcp_server.py`, built with the official `mcp` Python SDK (v2).
+
+| Kind | Name | What it gives |
+| --- | --- | --- |
+| Resource | `paperscout://topic` | My research topic, the text every paper is judged on |
+| Resource | `paperscout://library` | My reading list: the kept papers, newest first (at most 50), with verdict, score, reason and whether I corrected it; skipped papers are only counted |
+| Tool | `search_library(query, limit, decision)` | My saved papers by meaning, most similar first. `decision` is `keep` (default), `skip` or `any` |
+| Tool | `get_paper(arxiv_id)` | One saved paper: abstract, latest verdict, the verdict history (my corrections included) and the paper at a glance |
+| Tool | `judge_paper(arxiv_id)` | Runs the PaperScout agent on a new arXiv paper and saves it, as if pasted on the page. A saved paper or a near-copy comes back as it is |
+
+The two read tools are marked read-only. `judge_paper` is marked as writing and as
+reaching outside (arXiv and the model), so a client can ask before calling it. Errors the
+model can act on (not an arXiv id, a paper not saved, the model failing) come back as tool
+errors with a plain message.
+
+Start it over stdio (a client normally starts it itself):
+
+```bash
+cd backend
+uv run python manage.py mcp_server
+```
+
+**Claude Desktop:** Settings → Developer → Edit Config opens `claude_desktop_config.json`.
+Add the server, with the path to your `backend` folder, then restart Claude Desktop:
+
+```json
+{
+  "mcpServers": {
+    "paperscout": {
+      "command": "uv",
+      "args": [
+        "run", "--directory", "C:\\path\\to\\paperscout\\backend",
+        "python", "manage.py", "mcp_server"
+      ]
+    }
+  }
+}
+```
+
+If Claude Desktop cannot find `uv`, give its full path as `command` (on Windows usually
+`C:\\Users\\<you>\\.local\\bin\\uv.exe`). The server reads `backend/.env` like the app, so
+`judge_paper` needs the Groq key there.
+
+Try it with "Which of my saved papers use Grad-CAM?" (search_library), "Tell me about
+2611.17712" (get_paper), or "Judge https://arxiv.org/abs/2611.13912 for me" (judge_paper).
+
+**Inspector:** `npx @modelcontextprotocol/inspector uv run python manage.py mcp_server`
+from `backend/` opens a page to call each tool by hand.
 
 ## API
 

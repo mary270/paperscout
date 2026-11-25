@@ -668,3 +668,32 @@ split was made again, and the pilot was run again. The run-1 results are kept as
   decision changed, from a wrong keep to a right skip. I report it as "moved the right
   way", not as proof that corrections work: it is one paper, and that paper took the
   clear path, where the corrections tool is not required.
+
+## Week 3: the MCP server (25 November 2026)
+
+**Prompt:** make PaperScout an MCP server, as planned in the proposal: my topic and reading
+list as resources, search and one-paper lookup as tools, and the agent itself as a
+`judge_paper` tool, so Claude Desktop can use my library.
+
+**What came back:** `papers/mcp_server.py` (two resources, three tools, on the official
+`mcp` SDK v2, as for RunBoard in Week 5a) and `manage.py mcp_server` (stdio). It reuses the
+app's code: `judge_paper` calls the same `judge_and_save` as the page. 21 new tests through
+a real MCP client in memory; one of them starts the command over stdio.
+
+**What I changed or checked:**
+
+- **The ORM inside an event loop.** The SDK runs tools as async functions, and Django
+  refuses database calls from an event loop. Each tool reaches the database through
+  `sync_to_async`; the tests run the client inside `async_to_sync`, so those calls run on
+  the test's own thread and see its transaction.
+- **Creating the server changed logging for the whole process.** `MCPServer()` sets up
+  the root logger, and the other tests started printing every request log. The module now
+  puts the root logger back as it was; the command sets up its own logging to stderr.
+- **stdout must stay clean** over stdio. The stdio test starts `manage.py mcp_server` as a
+  subprocess and fails if anything else is printed there.
+- **Errors the model can act on** come back as tool errors with a plain message: not an
+  arXiv id (with an example), a paper not saved (suggesting `judge_paper`), a model or
+  fetch failure.
+- Checked against my real library over stdio: the reading list, a search for "Grad-CAM
+  explainability for brain tumour MRI" (it found the IDH glioma, explainable tumour
+  classification and tumour MRI benchmark papers) and `get_paper` with its glance.
