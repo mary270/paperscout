@@ -616,3 +616,30 @@ total).
   out for the session.
 - The labels are mine: I only viewed the page in the browser to check it, and answered
   nothing.
+
+## Week 3: running the eval (23 to 25 November 2026)
+
+**Prompt:** run the eval on my 49 labels: correction set, then held-out before and after
+corrections, and report precision, recall, F1 and accuracy.
+
+**What came back:** `evals/runner.py` (the three phases, a temporary memory per run,
+results saved after every paper so a run can resume) and `manage.py run_eval` (Groq only,
+`--pilot`, `--phase`, `--limit`, `--report`). 10 new tests.
+
+**What I changed or checked:**
+
+- **It stopped at 6 papers.** Groq's free tier allows 8,000 tokens a minute and one paper
+  costs about 9,000 to 11,000, so Groq asked for waits of 3 to 9 minutes. The first fix
+  waited and then restarted the whole paper, which spent its tokens again and never got
+  past paper 7. Now the eval's provider waits inside the request (up to 15 minutes); the
+  app still gives up after 30 seconds so Ollama can answer.
+- **Cut to a pilot.** The full eval is 78 runs (about 800,000 tokens), which did not fit
+  before the deadline. `--pilot`: the first 10 correction papers and 5 yes plus 5 no
+  held-out papers, chosen by the file's order, not by results.
+- **An overnight connection drop** was saved as an error for all 24 remaining runs, so a
+  rerun would have skipped them. Model and fetch failures now stop the run without a
+  record. I removed the 24 bad records by hand.
+- **The result was not what I hoped:** held-out accuracy went from 6 of 9 to 4 of 10 after
+  corrections. Only two decisions changed. I reported it as it came out rather than
+  rerunning until it looked better. Reading the agent's reasons showed my labels were
+  broader than my topic text, which is the next thing to fix (see `eval/README.md`).

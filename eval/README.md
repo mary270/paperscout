@@ -66,6 +66,67 @@ It reads the labels, picks 20 relevant and 30 other papers (spread across the gr
 writes `eval_set.csv`. The choice is seeded, so the same labels always give the same
 split. If there are too few labels it says how many more are needed.
 
+I labelled 49 papers (22 yes, 27 no), fewer than the 60 the default split needs, so I used
+`eval_split --all`: every labelled paper, 40% to the correction set. That gave a
+correction set of 20 (9 yes) and a held-out set of 29 (13 yes).
+
+## Step 3: run the eval
+
+```bash
+cd backend
+uv run python manage.py run_eval --pilot     # the 20-paper pilot (what I ran)
+uv run python manage.py run_eval             # all 49 papers
+uv run python manage.py run_eval --report    # only print the results table
+```
+
+Three phases, in order:
+
+1. **correction:** the agent judges the correction-set papers one by one. Each paper is
+   then saved to a temporary library with my label, and where the agent disagreed, a
+   correction with my note is recorded, as if I had corrected it on the page.
+2. **before:** the held-out papers, with an empty memory.
+3. **after:** the same held-out papers, with the memory from step 1.
+
+Held-out papers are never added to the memory. It runs on Groq `openai/gpt-oss-120b`
+only, with no Ollama failover, so a rate limit cannot quietly swap in the small model.
+Results are written to `results/groq.jsonl` after every paper; if the run stops (Groq's
+daily limit, no internet), running the same command again resumes where it stopped.
+
+## Results: the pilot (25 November 2026)
+
+Groq's free tier allows 8,000 tokens a minute, and one paper costs about 9,000 to 11,000
+tokens, so the full eval (78 runs) did not fit before the deadline. `--pilot` runs the
+first 10 correction papers and 10 held-out papers (5 yes, 5 no) before and after.
+
+| Phase | Papers | Precision | Recall | F1 | Accuracy | Tokens |
+| --- | --- | --- | --- | --- | --- | --- |
+| correction | 10 | 0.50 | 0.75 | 0.60 | 0.60 | 97,649 |
+| held-out, before | 10 (1 failed) | 0.67 | 0.50 | 0.57 | 6 of 9 | 71,360 |
+| held-out, after | 10 | 0.33 | 0.20 | 0.25 | 4 of 10 | 79,092 |
+
+"Keep" is the positive answer. The correction phase recorded 4 corrections: 3 papers the
+agent kept and I labelled no, 1 it skipped and I labelled yes. One "before" run failed with
+a Groq tool-call error (`tool_use_failed`) and counts as neither right nor wrong.
+
+**What it shows:** the corrections did not help in this pilot. Only two decisions changed
+between before and after, and both became wrong:
+
+- DART (2611.08271, label yes): keep 0.55 before, skip 0.42 after.
+- Lung tumour segmentation with CBAM ENet (2610.33479, label no): skip 0.30 before,
+  keep 0.73 after.
+
+**Why I do not read more into it:**
+
+- Two flips in ten papers is within the model's run-to-run noise: I had already seen one
+  borderline paper go from skip 0.34 to keep 0.60 between two runs with nothing changed.
+- The agent judges against my topic text ("brain tumor detection and segmentation in
+  MRI ... Grad-CAM"), but my labels were broader: I said yes to prostate MRI segmentation
+  and to Grad-CAM on chest X-rays. The agent's reasons say exactly this ("does not address
+  brain tumor ..."). Corrections cannot fix a topic text that disagrees with the labels.
+
+**Next:** widen the topic text to match what I really want to read, run all 29 held-out
+papers, and run each paper three times so noise can be told apart from an effect.
+
 ## Getting new candidates
 
 ```bash

@@ -15,9 +15,9 @@ Phase 3 project for the Arbisoft internship (web track). The proposal was approv
 
 | Week | What | State |
 | --- | --- | --- |
-| 1 | Scaffold, model interface (Groq and Ollama), paste a link and get a verdict | Done: paste to verdict end to end, with a Playwright test. Eval candidates collected; labelling in progress |
+| 1 | Scaffold, model interface (Groq and Ollama), paste a link and get a verdict | Done: paste to verdict end to end, with a Playwright test. Eval candidates collected and labelled |
 | 2 | Memory, corrections, the unclear path, retry and fallback, trace view | Done: memory, library, corrections, the agent loop, fallback, trace view, paper at a glance; 95% test coverage |
-| 3 | Supervisor, digest, MCP server, eval on both models, deployment | In progress: supervisor, digest and the Ask box on the page done; eval next |
+| 3 | Supervisor, digest, MCP server, eval on both models, deployment | Supervisor, digest, Ask box, labelling page and a 20-paper pilot eval on Groq done. Cut for the deadline: the MCP server, the full eval on both models, deployment |
 | Final | Code freeze, README, presentation, demo video | Not started |
 
 ## Architecture
@@ -423,8 +423,23 @@ time, no tokens. Settings refuse that flag unless `DJANGO_DEBUG=true`.
 ## Eval
 
 `eval/` holds the hand-labelled eval: 137 candidate papers from arXiv (September to
-November 2026), labelled by me, then split into a correction set (20 papers, 8 relevant)
-and a held-out set (30 papers, 12 relevant). How to label and split:
+November 2026); I labelled 49 (22 relevant), split into a correction set (20 papers, 9
+relevant) and a held-out set (29 papers, 13 relevant). `manage.py run_eval` judges the
+correction set (recording a correction wherever the agent disagrees with my label), then
+the held-out set with an empty memory and again with those corrections.
+
+Groq's free tier only allowed a **pilot** before the deadline: 10 correction papers
+(4 corrections) and 10 held-out papers (5 relevant), on `openai/gpt-oss-120b`.
+
+| Held-out set | Precision | Recall | F1 | Accuracy |
+| --- | --- | --- | --- | --- |
+| Before corrections | 0.67 | 0.50 | 0.57 | 6 of 9 (1 run failed) |
+| After corrections | 0.33 | 0.20 | 0.25 | 4 of 10 |
+
+The corrections did not help in this pilot. Only two decisions changed, both to wrong,
+which is within the run-to-run noise I had seen on borderline papers. The agent's reasons
+also showed that my labels were broader than my topic text (I said yes to prostate MRI
+and chest X-ray Grad-CAM papers). Details, how to run it, and next steps:
 [eval/README.md](eval/README.md).
 
 ## API
