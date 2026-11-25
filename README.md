@@ -502,6 +502,12 @@ Try it with "Which of my saved papers use Grad-CAM?" (search_library), "Tell me 
 **Inspector:** `npx @modelcontextprotocol/inspector uv run python manage.py mcp_server`
 from `backend/` opens a page to call each tool by hand.
 
+MCP clients start the server with only a few of your environment variables, not everything
+set in your shell. To point the server at a database or library somewhere else, give the
+variables to the client: in the Claude Desktop config under `"env"`, or with
+`-e DJANGO_DB_PATH=... -e LIBRARY_DIR=...` before `uv` in the Inspector command. If the
+server ends up on an empty database, every resource and tool says so and how to fix it.
+
 ## API
 
 | Method | Path | What it does |

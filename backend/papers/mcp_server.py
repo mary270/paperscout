@@ -21,8 +21,9 @@ import logging
 from typing import Annotated, Literal
 
 from asgiref.sync import sync_to_async
+from django.db import OperationalError
 from mcp.server import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
+from mcp.server.mcpserver.exceptions import ResourceError, ToolError
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
@@ -59,6 +60,24 @@ mcp = MCPServer(
 
 _root.handlers[:] = _handlers
 _root.setLevel(_level)
+
+
+DATABASE_PROBLEM = (
+    'PaperScout cannot read its database ({error}). The server is probably using an empty '
+    'database: set DJANGO_DB_PATH to the db.sqlite3 the app uses (an MCP client may not pass '
+    'your shell variables on; give them in its config, or with -e in the Inspector), or run '
+    'manage.py migrate.'
+)
+
+
+async def in_django(work, *args, error=ToolError):
+    """Run Django code from the event loop (sync_to_async), turning a database that cannot
+    be read into a message the user can act on instead of a bare failure."""
+    try:
+        return await sync_to_async(work)(*args)
+    except OperationalError as problem:
+        log.error('Database problem: %s', problem)
+        raise error(DATABASE_PROBLEM.format(error=problem)) from problem
 
 
 def paper_url(paper):
@@ -146,7 +165,7 @@ def topic_text():
     mime_type='text/plain',
 )
 async def topic() -> str:
-    return await sync_to_async(topic_text)()
+    return await in_django(topic_text, error=ResourceError)
 
 
 def library_json():
@@ -178,7 +197,7 @@ def library_json():
     mime_type='application/json',
 )
 async def library() -> str:
-    return await sync_to_async(library_json)()
+    return await in_django(library_json, error=ResourceError)
 
 
 # ---- Tools ----------------------------------------------------------------------------
@@ -228,7 +247,7 @@ async def search_library(
     """
     if not query.strip():
         raise ToolError('The query is empty. Say what to look for.')
-    matches = await sync_to_async(search)(query, limit, decision)
+    matches = await in_django(search, query, limit, decision)
     log.info('search_library %r: %s matches', query, len(matches))
     return {'query': query, 'matches': matches}
 
@@ -245,12 +264,12 @@ async def get_paper(
     results, limitations, future work) when it was made.
     """
     wanted = read_arxiv_id(arxiv_id)
-    paper = await sync_to_async(load_paper)(wanted)
+    paper = await in_django(load_paper, wanted)
     if paper is None:
         raise ToolError(
             f'{wanted} is not in the library. Use judge_paper to judge it, if the user wants.'
         )
-    return await sync_to_async(full_paper)(paper)
+    return await in_django(full_paper, paper)
 
 
 def judge(text):
@@ -289,7 +308,7 @@ async def judge_paper(
     text = arxiv_id.strip()
     read_arxiv_id(text)  # a clear error before any work
     try:
-        status, paper, duplicate = await sync_to_async(judge)(text)
+        status, paper, duplicate = await in_django(judge, text)
     except JudgeError as failure:
         raise ToolError(f'The paper could not be judged: {failure.message}') from failure
     except services.LibraryOutOfSync as stale:
@@ -298,7 +317,7 @@ async def judge_paper(
             '`manage.py library sync`, then try again.'
         ) from stale
     log.info('judge_paper %s: %s', text, status)
-    body = {'status': status, 'paper': await sync_to_async(full_paper)(paper)}
+    body = {'status': status, 'paper': await in_django(full_paper, paper)}
     if duplicate:
         body['pasted'] = {
             'arxiv_id': duplicate['pasted_arxiv_id'],

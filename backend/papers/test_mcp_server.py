@@ -284,6 +284,40 @@ class JudgePaperTests(FreshLibrary, TestCase):
         self.assertEqual(self.model.requests, [])
 
 
+class DatabaseProblemTests(TestCase):
+    def test_an_unreadable_database_says_what_to_do(self):
+        from django.db import OperationalError
+        from mcp import MCPError
+
+        from . import mcp_server
+
+        async def read_library(client):
+            try:
+                await client.read_resource('paperscout://library')
+            except MCPError as error:  # a resource error reaches the client as an MCP error
+                return str(error)
+            return 'no error'
+
+        with mock.patch.object(
+            mcp_server, 'library_json', side_effect=OperationalError('no such table: papers_paper')
+        ):
+            message = run(read_library)
+
+        self.assertIn('DJANGO_DB_PATH', message)
+
+    def test_a_tool_gets_the_same_message(self):
+        from django.db import OperationalError
+
+        from . import mcp_server
+
+        with mock.patch.object(
+            mcp_server, 'load_paper', side_effect=OperationalError('no such table: papers_paper')
+        ):
+            message = call_error('get_paper', {'arxiv_id': '2611.00001'})
+
+        self.assertIn('DJANGO_DB_PATH', message)
+
+
 class StdioTests(TestCase):
     def test_the_command_serves_over_stdio(self):
         # The real thing: `manage.py mcp_server` as a subprocess, spoken to over its
