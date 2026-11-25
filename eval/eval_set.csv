@@ -1,50 +1,50 @@
 ﻿arxiv_id,split,label,group,title,url,note
-2609.25978,correction,yes,explainability,Faithful Faithfulness Evaluations: Challenges & Pitfalls Learned from a Breast MRI Case Study,https://arxiv.org/abs/2609.25978,
-2610.01807,correction,no,explainability,PhaseAT: Fourier Phase Adversarial Training for Medical Image Domain Generalization,https://arxiv.org/abs/2610.01807,
 2610.12703,correction,no,explainability,"Bridging Human and Model Attention: Explainability Analysis of CNN, Mamba, and ViT Architectures with Gaze-Based Validation",https://arxiv.org/abs/2610.12703,
-2610.39848,correction,no,far,LiDAR-SHIELD: A Fully Dockerized Adversarial Robustness Assessment Framework for LiDAR-Based 3D Perception Models,https://arxiv.org/abs/2610.39848,
-2611.03245,correction,no,far,HyperFlow: Class-Incremental Semantic Change Detection via Hyperbolic Flow,https://arxiv.org/abs/2611.03245,
-2611.07431,correction,yes,explainability,TRiST: Topology-Reinforced Swin Transformer for Medical Image Analysis,https://arxiv.org/abs/2611.07431,
+2610.20671,correction,no,explainability,LightHybridNet: A Lightweight Hybrid Deep Learning Framework for Efficient Multi-Label Ophthalmic Disease Classification in Imbalanced Fundus Images,https://arxiv.org/abs/2610.20671,
+2610.24381,correction,no,explainability,Learning from the Right Regions: Class-Conditioned Explanation Guidance for Medical Imaging,https://arxiv.org/abs/2610.24381,
+2610.33479,correction,no,explainability,Energy Efficient Lung Tumor Segmentation with a modified CBAM ENet Skip Model,https://arxiv.org/abs/2610.33479,
+2611.01682,correction,no,far,Leveraging 2D Foundation Priors for Generalized Category Discovery under Test-Time Adaptation in 3D LiDAR Segmentation,https://arxiv.org/abs/2611.01682,
+2611.07431,correction,no,explainability,TRiST: Topology-Reinforced Swin Transformer for Medical Image Analysis,https://arxiv.org/abs/2611.07431,General medical image analysis. Strict rule: not brain tumour detection or segmentation in MRI.
+2611.08271,correction,no,tumour,DART: Domain-Agnostic Residual Transfer for Generalist Anomaly Detection,https://arxiv.org/abs/2611.08271,Anomaly detection; BraTS is only one benchmark. Strict rule: not brain tumour detection or segmentation in MRI.
 2611.10070,correction,no,tumour,Frequency-consistent synthesis and selective transfer for medical image analysis,https://arxiv.org/abs/2611.10070,
-2611.10728,correction,no,brain_mri,3D Segmentation in the Clinic: A Grand Challenge,https://arxiv.org/abs/2611.10728,
-2611.11071,correction,yes,tumour,NanoNet: Ultra-Lightweight Network for MRI Brain Tumor Classification toward Edge AI,https://arxiv.org/abs/2611.11071,
-2611.11833,correction,yes,tumour,Answer or Defer? Testing VLMs' Stated Confidence on Brain MRI,https://arxiv.org/abs/2611.11833,
+2611.11793,correction,yes,tumour,"Benchmarking CNNs, Vision Transformers, and Foundation Models for Explainable Brain Tumor MRI Classification: Calibration, Decision Analysis, and External Validation",https://arxiv.org/abs/2611.11793,
 2611.14979,correction,no,brain_mri,Coarse-to-Fine 3D MRI Reconstruction via Resolution-Agnostic Neural Operators,https://arxiv.org/abs/2611.14979,
 2611.17712,correction,yes,tumour,A Tumour-Aware Multimodal Framework for Explainable Prediction of IDH Mutation in Gliomas from Multi-Sequence MRI,https://arxiv.org/abs/2611.17712,
-2611.17758,correction,no,brain_mri,Efficient Genotype Classification from 3D MRI in ADPKD via Density-Aware Point Sampling and E(3)-invariance,https://arxiv.org/abs/2611.17758,
+2611.17909,correction,no,other_organ,CardioTrace: Motion-Aware Cine Synthesis via Coupled Tracing and Segmentation,https://arxiv.org/abs/2611.17909,
+2611.20864,correction,no,far,LiDSeg: Linear DehazeFormer Guidance for Efficient Semantic Segmentation in Adverse Weather Conditions,https://arxiv.org/abs/2611.20864,
 2611.21229,correction,no,other_organ,Investigating the Benefit of Transfer Learning from the Locus Coeruleus for Substantia Nigra Pars Compacta Segmentation,https://arxiv.org/abs/2611.21229,
-2611.21412,correction,yes,brain_mri,Flexible Multi-Stack Super-Resolution of Clinical Brain MRI Using Hetero-Orientation Variational Encoding: Expert Reader Evaluation in a Nigerian Cohort,https://arxiv.org/abs/2611.21412,
-2611.23351,correction,yes,other_organ,SWIMSS: An Open Multi-Center SwinUNETR Model for Multiple Sclerosis White Matter Lesion Segmentation,https://arxiv.org/abs/2611.23351,
+2611.21975,correction,yes,brain_mri,Pathology Randomization for Synthetic Priors and Zero-Shot Detection,https://arxiv.org/abs/2611.21975,
+2611.23351,correction,no,other_organ,SWIMSS: An Open Multi-Center SwinUNETR Model for Multiple Sclerosis White Matter Lesion Segmentation,https://arxiv.org/abs/2611.23351,"Multiple sclerosis lesions, not tumours. Strict rule: not brain tumour detection or segmentation in MRI."
 2611.24081,correction,no,brain_mri,Learning Where and How Much to Sample: Volume-Adaptive k-Space Acquisition for Accelerated MRI,https://arxiv.org/abs/2611.24081,
-2611.24440,correction,yes,tumour,Explainable and CPU-Efficient Brain Tumor Classification from MRI Using Two-Phase EfficientNetB3 Fine-Tuning,https://arxiv.org/abs/2611.24440,
+2611.24840,correction,no,far,Does the Action Matter? Probing Action-Conditioned Semantic Forecasting as a World Model for Autonomous Driving,https://arxiv.org/abs/2611.24840,
 2611.25477,correction,yes,tumour,AIstatLab at BraTS-GoAT 2026 Task 3: Quality-Controlled Consensus Pseudo-Labeling and Dense Expert Adaptation,https://arxiv.org/abs/2611.25477,
 2611.26191,correction,no,far,Backbone Matters: Benchmarking Encoder-Decoder Networks for Semantic Segmentation of Driving Scenes on BDD100K,https://arxiv.org/abs/2611.26191,
+2609.25978,held_out,no,explainability,Faithful Faithfulness Evaluations: Challenges & Pitfalls Learned from a Breast MRI Case Study,https://arxiv.org/abs/2609.25978,Breast MRI. Strict rule: not brain tumour detection or segmentation in MRI.
 2609.31682,held_out,no,explainability,Towards Transparent Diagnostics: Investigating Architectural Trade-offs and Explainability in Malaria Detection,https://arxiv.org/abs/2609.31682,
-2610.20671,held_out,no,explainability,LightHybridNet: A Lightweight Hybrid Deep Learning Framework for Efficient Multi-Label Ophthalmic Disease Classification in Imbalanced Fundus Images,https://arxiv.org/abs/2610.20671,
-2610.24381,held_out,no,explainability,Learning from the Right Regions: Class-Conditioned Explanation Guidance for Medical Imaging,https://arxiv.org/abs/2610.24381,
-2610.33479,held_out,no,explainability,Energy Efficient Lung Tumor Segmentation with a modified CBAM ENet Skip Model,https://arxiv.org/abs/2610.33479,
-2611.01682,held_out,no,far,Leveraging 2D Foundation Priors for Generalized Category Discovery under Test-Time Adaptation in 3D LiDAR Segmentation,https://arxiv.org/abs/2611.01682,
+2610.01807,held_out,no,explainability,PhaseAT: Fourier Phase Adversarial Training for Medical Image Domain Generalization,https://arxiv.org/abs/2610.01807,
+2610.39848,held_out,no,far,LiDAR-SHIELD: A Fully Dockerized Adversarial Robustness Assessment Framework for LiDAR-Based 3D Perception Models,https://arxiv.org/abs/2610.39848,
+2611.03245,held_out,no,far,HyperFlow: Class-Incremental Semantic Change Detection via Hyperbolic Flow,https://arxiv.org/abs/2611.03245,
 2611.03382,held_out,no,far,ASCoR: Asymmetric Semantic-Spatial Learning for Remote Sensing Domain Generalization,https://arxiv.org/abs/2611.03382,
-2611.05011,held_out,yes,explainability,Can saliency maps flag chest radiograph classifier errors at a new hospital? An external validation study,https://arxiv.org/abs/2611.05011,
-2611.07814,held_out,yes,other_organ,CMDiff: Left Atrial Scar Segmentation from 3D LGE MRI Using Conditional Mask Diffusion Model: A Feasibility Study,https://arxiv.org/abs/2611.07814,
-2611.08271,held_out,yes,tumour,DART: Domain-Agnostic Residual Transfer for Generalist Anomaly Detection,https://arxiv.org/abs/2611.08271,
-2611.08535,held_out,yes,other_organ,Destructive augmentations for prostate lesion segmentation on heterogeneous biparametric MRI data,https://arxiv.org/abs/2611.08535,
+2611.05011,held_out,no,explainability,Can saliency maps flag chest radiograph classifier errors at a new hospital? An external validation study,https://arxiv.org/abs/2611.05011,Chest X-ray saliency. Strict rule: not brain tumour detection or segmentation in MRI.
+2611.07814,held_out,no,other_organ,CMDiff: Left Atrial Scar Segmentation from 3D LGE MRI Using Conditional Mask Diffusion Model: A Feasibility Study,https://arxiv.org/abs/2611.07814,Heart MRI. Strict rule: not brain tumour detection or segmentation in MRI.
+2611.08535,held_out,no,other_organ,Destructive augmentations for prostate lesion segmentation on heterogeneous biparametric MRI data,https://arxiv.org/abs/2611.08535,Prostate MRI. Strict rule: not brain tumour detection or segmentation in MRI.
 2611.08645,held_out,no,far,From Geometry to Function: A Multi-Task LiDAR Benchmark Dataset for Semantic and Functional Parsing of Urban Facades,https://arxiv.org/abs/2611.08645,
+2611.10728,held_out,no,brain_mri,3D Segmentation in the Clinic: A Grand Challenge,https://arxiv.org/abs/2611.10728,
 2611.10960,held_out,no,other_organ,Anatomy-Activated Mixture-of-Experts for 3D Medical Vision-Language Pre-training,https://arxiv.org/abs/2611.10960,
+2611.11071,held_out,yes,tumour,NanoNet: Ultra-Lightweight Network for MRI Brain Tumor Classification toward Edge AI,https://arxiv.org/abs/2611.11071,
 2611.11547,held_out,no,explainability,Dropping Tokens Without Dropping Them: Causal Attribution for Diabetic Retinopathy,https://arxiv.org/abs/2611.11547,
-2611.11793,held_out,yes,tumour,"Benchmarking CNNs, Vision Transformers, and Foundation Models for Explainable Brain Tumor MRI Classification: Calibration, Decision Analysis, and External Validation",https://arxiv.org/abs/2611.11793,
+2611.11833,held_out,yes,tumour,Answer or Defer? Testing VLMs' Stated Confidence on Brain MRI,https://arxiv.org/abs/2611.11833,
 2611.13884,held_out,yes,tumour,Region-Wise Logit Fusion and Utility-Gated Refinement for Brain Metastasis Segmentation,https://arxiv.org/abs/2611.13884,
 2611.13912,held_out,yes,tumour,MicroBT: Centroid-Guided Synergistic Learning for Multi-Modal Micro Brain Tumor Segmentation and Counting,https://arxiv.org/abs/2611.13912,
 2611.14124,held_out,no,far,CroCoMAE: Cross-modal self-supervised collaborative representation learning for SAR-optical remote sensing data,https://arxiv.org/abs/2611.14124,
 2611.15278,held_out,no,other_organ,PCLSegNet: Anatomy-Aware Deep Learning Framework for MRI-based Pancreatic Cyst Segmentation and Size Assessment,https://arxiv.org/abs/2611.15278,
-2611.17909,held_out,no,other_organ,CardioTrace: Motion-Aware Cine Synthesis via Coupled Tracing and Segmentation,https://arxiv.org/abs/2611.17909,
-2611.17919,held_out,yes,brain_mri,Vessel2Brain: Edge-Aware Multi-Scale Flow Matching for 3D Brain Image Generation from Vessel Masks,https://arxiv.org/abs/2611.17919,
-2611.18097,held_out,yes,brain_mri,AG-JEPA: Anatomically Guided Joint Embedding Predictive Architecture for Neurodegenerative Representation Learning,https://arxiv.org/abs/2611.18097,
-2611.20864,held_out,no,far,LiDSeg: Linear DehazeFormer Guidance for Efficient Semantic Segmentation in Adverse Weather Conditions,https://arxiv.org/abs/2611.20864,
-2611.21955,held_out,yes,brain_mri,SCAN: Site-Aware Collaborative Privacy-Preserving Adaptation of Vision-Language Models for Neurological Disease Classification,https://arxiv.org/abs/2611.21955,
-2611.21975,held_out,yes,brain_mri,Pathology Randomization for Synthetic Priors and Zero-Shot Detection,https://arxiv.org/abs/2611.21975,
-2611.22450,held_out,yes,other_organ,MedImgAnnotator: batch wise medical image annotation and preprocessing tool,https://arxiv.org/abs/2611.22450,
-2611.23189,held_out,yes,other_organ,Retrieval-Augmented Correction for Generalist Medical Image Segmentation,https://arxiv.org/abs/2611.23189,
+2611.17758,held_out,no,brain_mri,Efficient Genotype Classification from 3D MRI in ADPKD via Density-Aware Point Sampling and E(3)-invariance,https://arxiv.org/abs/2611.17758,
+2611.17919,held_out,no,brain_mri,Vessel2Brain: Edge-Aware Multi-Scale Flow Matching for 3D Brain Image Generation from Vessel Masks,https://arxiv.org/abs/2611.17919,"Brain image generation, not tumours. Strict rule: not brain tumour detection or segmentation in MRI."
+2611.18097,held_out,no,brain_mri,AG-JEPA: Anatomically Guided Joint Embedding Predictive Architecture for Neurodegenerative Representation Learning,https://arxiv.org/abs/2611.18097,"Neurodegeneration, not tumours. Strict rule: not brain tumour detection or segmentation in MRI."
+2611.21412,held_out,no,brain_mri,Flexible Multi-Stack Super-Resolution of Clinical Brain MRI Using Hetero-Orientation Variational Encoding: Expert Reader Evaluation in a Nigerian Cohort,https://arxiv.org/abs/2611.21412,"Brain MRI super-resolution, not tumours. Strict rule: not brain tumour detection or segmentation in MRI."
+2611.21955,held_out,no,brain_mri,SCAN: Site-Aware Collaborative Privacy-Preserving Adaptation of Vision-Language Models for Neurological Disease Classification,https://arxiv.org/abs/2611.21955,"Brain MRI, not tumours. Strict rule: not brain tumour detection or segmentation in MRI."
+2611.22450,held_out,no,other_organ,MedImgAnnotator: batch wise medical image annotation and preprocessing tool,https://arxiv.org/abs/2611.22450,Annotation tool. Strict rule: not brain tumour detection or segmentation in MRI.
+2611.23189,held_out,no,other_organ,Retrieval-Augmented Correction for Generalist Medical Image Segmentation,https://arxiv.org/abs/2611.23189,Generalist segmentation. Strict rule: not brain tumour detection or segmentation in MRI.
 2611.23616,held_out,no,brain_mri,Isthmus: Bridging Supervision Islands Restores Uncertainty and Stability in One-Step Flows,https://arxiv.org/abs/2611.23616,brain
-2611.24840,held_out,no,far,Does the Action Matter? Probing Action-Conditioned Semantic Forecasting as a World Model for Autonomous Driving,https://arxiv.org/abs/2611.24840,
+2611.24440,held_out,yes,tumour,Explainable and CPU-Efficient Brain Tumor Classification from MRI Using Two-Phase EfficientNetB3 Fine-Tuning,https://arxiv.org/abs/2611.24440,
 2611.25309,held_out,no,other_organ,"VoxForge: A Unified Foundation Model for Dense 3D Features Across MRI, CT and PET",https://arxiv.org/abs/2611.25309,
