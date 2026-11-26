@@ -16,7 +16,7 @@ Phase 3 project for the Arbisoft internship (web track). The proposal was approv
 | Week | What | State |
 | --- | --- | --- |
 | 1 | Scaffold, model interface (Groq and Ollama), paste a link and get a verdict | Done: paste to verdict end to end, with a Playwright test. Eval candidates collected and labelled |
-| 2 | Memory, corrections, the unclear path, retry and fallback, trace view | Done: memory, library, corrections, the agent loop, fallback, trace view, paper at a glance; 95% test coverage |
+| 2 | Memory, corrections, the unclear path, retry and fallback, trace view | Done: memory, library, corrections, the agent loop, fallback, trace view, paper at a glance; 95% test coverage at the time |
 | 3 | Supervisor, digest, MCP server, eval on both models, deployment | Supervisor, digest, Ask box, labelling page, a 20-paper pilot eval on Groq, and the MCP server done. Cut for the deadline: the full eval on both models, deployment |
 | Final | Code freeze, README, presentation, demo video | Not started |
 
@@ -407,10 +407,13 @@ uv run coverage run manage.py test
 uv run coverage report
 ```
 
-95% of `agent`, `llm`, `evals` and `papers` (tests and migrations not counted); 99% of the
-agent and the model interface. The least covered are the parts that only run live: the
-real ChromaDB setup (tests use an in-memory library, so the embedding model is never
-downloaded) and the printing in the `crux` and `eval_candidates` commands.
+92% of `agent`, `llm`, `evals` and `papers` (tests and migrations not counted; 404 backend
+tests); 100% of the agent. The least covered are the parts that only run live: the
+`run_eval` command (it needs Groq; the eval logic it calls, `evals/runner.py`, is
+tested), the `mcp_server` command (its test starts it as a subprocess, which coverage does
+not see), the real ChromaDB setup (tests use an in-memory library, so the embedding model
+is never downloaded) and the printing in the `crux` and `eval_candidates` commands. It
+was 95% before the eval and MCP commands were added.
 
 `npm run test:e2e` is the Playwright test: a real browser pastes links on the page and
 checks the verdicts, the "already in your reading list" message, the errors, the filters
