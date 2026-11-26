@@ -408,7 +408,7 @@ uv run coverage report
 ```
 
 92% of `agent`, `llm`, `evals` and `papers` (tests and migrations not counted; 404 backend
-tests); 100% of the agent. The least covered are the parts that only run live: the
+tests); 99% of the agent. The least covered are the parts that only run live: the
 `run_eval` command (it needs Groq; the eval logic it calls, `evals/runner.py`, is
 tested), the `mcp_server` command (its test starts it as a subprocess, which coverage does
 not see), the real ChromaDB setup (tests use an in-memory library, so the embedding model
