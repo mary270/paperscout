@@ -17,7 +17,7 @@ Phase 3 project for the Arbisoft internship (web track). The proposal was approv
 | --- | --- | --- |
 | 1 | Scaffold, model interface (Groq and Ollama), paste a link and get a verdict | Done: paste to verdict end to end, with a Playwright test. Eval candidates collected and labelled |
 | 2 | Memory, corrections, the unclear path, retry and fallback, trace view | Done: memory, library, corrections, the agent loop, fallback, trace view, paper at a glance; 95% test coverage at the time |
-| 3 | Supervisor, digest, MCP server, eval on both models, deployment | Supervisor, digest, Ask box, labelling page, a 20-paper pilot eval on Groq, and the MCP server done. Cut for the deadline: the full eval on both models, deployment |
+| 3 | Supervisor, digest, MCP server, eval on both models, deployment | Supervisor, digest, Ask box, labelling page, a 20-paper pilot eval on Groq, and the MCP server done. Deployment: a public link from my laptop (Cloudflare tunnel) and a Dockerfile for a host. Cut for the deadline: the full eval on both models |
 | Final | Code freeze, README, presentation, demo video | Not started |
 
 ## Architecture
@@ -513,10 +513,33 @@ server ends up on an empty database, every resource and tool says so and how to 
 
 ## Deployment
 
-PaperScout runs as one Docker container on Render's free web service: the built React page
-and the Django API on one port, like Vite's proxy in development. Render builds the
-`Dockerfile` itself, so Docker is not needed on my laptop. (I first planned a Hugging Face
-Space, but Docker Spaces are no longer free.)
+Two ways, both running the app in production mode (`DJANGO_DEBUG=false`), with the built
+React page and the Django API on one port, like Vite's proxy in development.
+
+### A public link from my laptop (what I use)
+
+```powershell
+winget install --id Cloudflare.cloudflared    # once
+powershell -ExecutionPolicy Bypass -File deploy\public_link.ps1
+```
+
+`deploy/public_link.ps1` builds the React page, prepares a separate database and library in
+`backend/.cache/public` (from `deploy/seed.json` the first time), starts the app with
+waitress on port 7860, and opens a Cloudflare quick tunnel to it. cloudflared prints the
+public address, `https://<random words>.trycloudflare.com`. Free, with no account and no
+card. It works only while the window is open and the laptop is awake, and the address
+changes each time. Ctrl+C stops both.
+
+Papers judged through the link stay in `backend/.cache/public` between runs and never
+touch my own `db.sqlite3`. The Groq key comes from `backend/.env`; Ollama is not used.
+There is no login, so anyone with the address can judge papers with my Groq key (free tier,
+so it costs nothing, but they use up my daily tokens) and change the topic there.
+
+### A hosted service (Docker)
+
+The `Dockerfile` runs the same app on a host that builds Docker images. I set it up for
+Render's free web service, but Render asks for a payment card even for the free plan (as do
+Hugging Face's Docker Spaces), so I use the public link above instead.
 
 What the `Dockerfile` does:
 
@@ -534,12 +557,12 @@ Ollama on Render). The labelling page, the MCP server and the eval stay local. W
 library and embedding model loaded the app uses about 140 MB of memory; the free instance
 has 512 MB.
 
-**Deploy it:**
+**Deploy it on Render:**
 
 1. Sign up at https://render.com with GitHub, then **New → Web Service** and pick this
    repository.
-2. **Language:** Docker. **Branch:** the one to deploy. **Instance type:** Free. Render
-   finds the `Dockerfile` at the top of the repository.
+2. **Language:** Docker. **Branch:** the one to deploy. **Instance type:** Free (Render
+   still asks for a card). Render finds the `Dockerfile` at the top of the repository.
 3. Under **Environment Variables**, add:
 
    | Name | Value |
@@ -552,7 +575,7 @@ has 512 MB.
 
 Render deploys again by itself after every push to that branch.
 
-**Limits of the free instance:**
+**Limits of Render's free instance:**
 
 - It sleeps after 15 minutes without visitors; the next visit takes about a minute to wake
   it.
@@ -567,11 +590,6 @@ To refresh the saved papers in the image, export them from my local database and
 cd backend
 PYTHONUTF8=1 uv run python manage.py dumpdata papers --indent 1 -o ../deploy/seed.json
 ```
-
-**Production mode on my laptop** (without Docker): build the page with `npm run build`,
-then run the Dockerfile's step 3 commands and `manage.py runserver 7860` with
-`DJANGO_DEBUG=false`, a `DJANGO_SECRET_KEY`, and `DJANGO_DB_PATH`, `LIBRARY_DIR` and
-`DJANGO_STATIC_ROOT` pointing at a temporary folder.
 
 ## API
 
@@ -607,7 +625,7 @@ backend/    Django project (config/), the papers app, llm/ (the model interface)
             and agent/ (fetch_arxiv, the verdict and the judge)
 frontend/   React + Vite + Tailwind; e2e/ holds the Playwright test
 eval/       Eval candidates, labels and the split
-deploy/     seed.json: my saved papers, loaded into the deployed app
+deploy/     seed.json (my saved papers for the deployed app) and public_link.ps1
 Dockerfile  The deployed app: React page and Django API in one container
 prompts.md  Significant prompts, what came back, and what I changed
 ```

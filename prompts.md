@@ -715,6 +715,13 @@ that builds the React page and serves it from Django with WhiteNoise, my saved p
   free web service, which builds the same `Dockerfile`. Two changes: gunicorn listens on
   Render's `$PORT`, and the allowed host is `.onrender.com`. I measured the app with the
   library and embedding model loaded at about 140 MB, inside the free 512 MB.
+- **Render asked for a payment card** even with the free plan selected, so the Dockerfile
+  stays ready for a host and I serve the demo from my laptop instead:
+  `deploy/public_link.ps1` runs the app in production mode with waitress (gunicorn does not
+  run on Windows) and opens a free Cloudflare quick tunnel. Checked from outside: the page
+  and the API with the 9 seeded papers answered on the `trycloudflare.com` address.
+  Windows PowerShell treated cloudflared's log lines on stderr as errors, so the script
+  allows that before starting it.
 - **Hugging Face shows a Space inside a frame** on huggingface.co, which Django's default
   `X-Frame-Options: DENY` blocks. `DJANGO_FRAME_ANCESTORS` replaces it with a
   Content-Security-Policy that allows only the listed sites. WhiteNoise answers before
