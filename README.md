@@ -1,14 +1,3 @@
----
-title: PaperScout
-emoji: 📄
-colorFrom: purple
-colorTo: indigo
-sdk: docker
-app_port: 7860
-pinned: false
-short_description: Keep or skip new arXiv papers, with a reason
----
-
 # PaperScout
 
 For ML researchers: an agent that decides which new arXiv papers fit their research topic,
@@ -524,9 +513,10 @@ server ends up on an empty database, every resource and tool says so and how to 
 
 ## Deployment
 
-PaperScout runs as one Docker container on a free Hugging Face Space: the built React page
-and the Django API on one port, like Vite's proxy in development. Hugging Face builds the
-`Dockerfile` itself, so Docker is not needed on my laptop.
+PaperScout runs as one Docker container on Render's free web service: the built React page
+and the Django API on one port, like Vite's proxy in development. Render builds the
+`Dockerfile` itself, so Docker is not needed on my laptop. (I first planned a Hugging Face
+Space, but Docker Spaces are no longer free.)
 
 What the `Dockerfile` does:
 
@@ -534,40 +524,40 @@ What the `Dockerfile` does:
 2. Installs the backend with uv, from `uv.lock`.
 3. While building: creates the database, loads my saved papers from `deploy/seed.json`,
    collects Django's static files and builds the ChromaDB library. This also downloads the
-   embedding model into the image, so the Space starts ready.
-4. Runs gunicorn on port 7860 with one process (one writer for SQLite and ChromaDB) and 4
-   threads. The timeout is 5 minutes, because judging waits when Groq asks it to.
+   embedding model into the image, so the app starts ready.
+4. Runs gunicorn on Render's port (`$PORT`) with one process (one writer for SQLite and
+   ChromaDB) and 4 threads. The timeout is 5 minutes, because judging waits when Groq asks
+   it to.
 
 Django serves the page with WhiteNoise when `frontend/dist` exists. Only Groq is used (no
-Ollama in the Space). The labelling page, the MCP server and the eval stay local.
+Ollama on Render). The labelling page, the MCP server and the eval stay local. With the
+library and embedding model loaded the app uses about 140 MB of memory; the free instance
+has 512 MB.
 
 **Deploy it:**
 
-1. Make a free account at https://huggingface.co, then **New Space**: any name, SDK
-   **Docker** (blank template), hardware **CPU basic (free)**.
-2. In the Space's **Settings → Variables and secrets**, add these:
+1. Sign up at https://render.com with GitHub, then **New → Web Service** and pick this
+   repository.
+2. **Language:** Docker. **Branch:** the one to deploy. **Instance type:** Free. Render
+   finds the `Dockerfile` at the top of the repository.
+3. Under **Environment Variables**, add:
 
-   | Name | Kind | Value |
-   | --- | --- | --- |
-   | `GROQ_API_KEY` | Secret | my Groq key |
-   | `DJANGO_SECRET_KEY` | Secret | `python -c "import secrets; print(secrets.token_urlsafe(50))"` |
-   | `DJANGO_CSRF_TRUSTED_ORIGINS` | Variable | the Space's address, for example `https://name-paperscout.hf.space` |
+   | Name | Value |
+   | --- | --- |
+   | `GROQ_API_KEY` | my Groq key |
+   | `DJANGO_SECRET_KEY` | a new random key: `python -c "import secrets; print(secrets.token_urlsafe(50))"` |
 
-3. Push this repository to the Space (its git address is on the Space's page; use a
-   Hugging Face access token with write access as the password):
+4. **Deploy web service.** The first build takes a few minutes; the **Logs** tab shows it.
+   The address is on the service's page, for example `https://paperscout.onrender.com`.
 
-   ```bash
-   git remote add space https://huggingface.co/spaces/<user>/<space>
-   git push space HEAD:main
-   ```
+Render deploys again by itself after every push to that branch.
 
-   The Space reads its settings from the block at the top of this README. It builds in a
-   few minutes; the **Logs** tab shows the build.
+**Limits of the free instance:**
 
-**Limits of the free Space:**
-
-- Its disk is not kept: when the Space restarts or sleeps (after 48 hours without
-  visitors), it starts again from `deploy/seed.json`. Papers judged online are lost then.
+- It sleeps after 15 minutes without visitors; the next visit takes about a minute to wake
+  it.
+- Its disk is not kept: after a sleep, restart or new deploy it starts again from
+  `deploy/seed.json`. Papers judged online are lost then.
 - It has no login, so anyone with the address can judge papers with my Groq key (free tier,
   so it costs nothing, but they use up my daily tokens) and change the topic.
 
@@ -617,7 +607,7 @@ backend/    Django project (config/), the papers app, llm/ (the model interface)
             and agent/ (fetch_arxiv, the verdict and the judge)
 frontend/   React + Vite + Tailwind; e2e/ holds the Playwright test
 eval/       Eval candidates, labels and the split
-deploy/     seed.json: my saved papers, loaded into the Hugging Face Space
-Dockerfile  The Space: React page and Django API in one container
+deploy/     seed.json: my saved papers, loaded into the deployed app
+Dockerfile  The deployed app: React page and Django API in one container
 prompts.md  Significant prompts, what came back, and what I changed
 ```

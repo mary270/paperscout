@@ -39,17 +39,18 @@ ALLOWED_HOSTS = [
     if host.strip()
 ]
 
-# Deployment (Dockerfile, Hugging Face Spaces). The Space's address, for example
-# https://name-paperscout.hf.space, so form posts such as the admin login pass Django's
+# Deployment (Dockerfile, Render). The app's address, for example
+# https://paperscout.onrender.com, so form posts such as the admin login pass Django's
 # CSRF origin check.
 CSRF_TRUSTED_ORIGINS = [
     origin.strip() for origin in env('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(',') if origin.strip()
 ]
-# Hugging Face serves the app over HTTPS through a proxy, which tells Django with this header.
+# Render serves the app over HTTPS through a proxy, which tells Django with this header.
 if env('DJANGO_BEHIND_HTTPS_PROXY', 'false').lower() == 'true':
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
-# Sites allowed to show the page in a frame. Hugging Face shows a Space inside a frame on
-# huggingface.co, which Django's default (X-Frame-Options: DENY) would block.
+# Sites allowed to show the page in a frame, for a host that shows apps inside a frame (as
+# Hugging Face Spaces do), which Django's default (X-Frame-Options: DENY) would block.
+# Not needed on Render.
 FRAME_ANCESTORS = [
     site.strip() for site in env('DJANGO_FRAME_ANCESTORS', '').split(',') if site.strip()
 ]

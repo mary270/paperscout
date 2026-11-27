@@ -705,17 +705,22 @@ Netlify would work too.
 
 **What came back:** Netlify only hosts static pages and short functions, so the React page
 would load but judging (30 to 60 seconds, with a database and ChromaDB) could not run.
-A Hugging Face Space (Docker, free) runs the whole app in one container. A `Dockerfile`
+A Hugging Face Space (Docker) runs the whole app in one container. A `Dockerfile`
 that builds the React page and serves it from Django with WhiteNoise, my saved papers as
 `deploy/seed.json`, deployment settings from the environment, and 6 tests.
 
 **What I changed or checked:**
 
+- **Docker Spaces turned out to be paid** when I made the Space, so I moved to Render's
+  free web service, which builds the same `Dockerfile`. Two changes: gunicorn listens on
+  Render's `$PORT`, and the allowed host is `.onrender.com`. I measured the app with the
+  library and embedding model loaded at about 140 MB, inside the free 512 MB.
 - **Hugging Face shows a Space inside a frame** on huggingface.co, which Django's default
   `X-Frame-Options: DENY` blocks. `DJANGO_FRAME_ANCESTORS` replaces it with a
   Content-Security-Policy that allows only the listed sites. WhiteNoise answers before
   Django's middleware, so the page got no frame rule at all at first; it now adds the same
-  rule itself (`config/frames.py`). Checked both in the response headers.
+  rule itself (`config/frames.py`). Checked both in the response headers. Render does not
+  use a frame, so there the page keeps `X-Frame-Options: DENY`.
 - **Everything is made while building:** the database, the static files, the ChromaDB
   library and the embedding model, so the Space starts ready.
 - **One gunicorn process,** so only one writer uses SQLite and ChromaDB, and a 5-minute
