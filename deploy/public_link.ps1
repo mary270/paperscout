@@ -66,7 +66,9 @@ try {
         # cloudflared logs to stderr; Windows PowerShell must not treat that as an error.
         $ErrorActionPreference = 'Continue'
         Write-Host 'Opening the tunnel. The public address is the https://...trycloudflare.com line below.'
-        cloudflared tunnel --no-autoupdate --url "http://localhost:$Port"
+        # HTTP/2 over TCP, not QUIC over UDP: on my Wi-Fi QUIC connects and then drops after
+        # some minutes, which leaves the address showing Cloudflare's error 1033.
+        cloudflared tunnel --no-autoupdate --protocol http2 --url "http://localhost:$Port"
     } finally {
         Write-Host 'Stopping PaperScout...'
         # uv starts waitress as a child process, so stop the whole tree.
