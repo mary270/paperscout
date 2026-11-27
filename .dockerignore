@@ -1,0 +1,13 @@
+# Kept out of the image: secrets, local data and anything rebuilt inside it.
+.git
+**/.env
+**/*.sqlite3
+**/.cache
+**/.venv
+**/__pycache__
+**/node_modules
+frontend/dist
+frontend/test-results
+frontend/playwright-report
+backend/logs
+eval

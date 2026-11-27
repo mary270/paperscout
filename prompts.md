@@ -697,3 +697,29 @@ a real MCP client in memory; one of them starts the command over stdio.
 - Checked against my real library over stdio: the reading list, a search for "Grad-CAM
   explainability for brain tumour MRI" (it found the IDH glioma, explainable tumour
   classification and tumour MRI benchmark papers) and `get_paper` with its glance.
+
+## Week 3: deployment (27 November 2026)
+
+**Prompt:** deploy PaperScout so it runs outside my laptop, on a free host. I asked whether
+Netlify would work too.
+
+**What came back:** Netlify only hosts static pages and short functions, so the React page
+would load but judging (30 to 60 seconds, with a database and ChromaDB) could not run.
+A Hugging Face Space (Docker, free) runs the whole app in one container. A `Dockerfile`
+that builds the React page and serves it from Django with WhiteNoise, my saved papers as
+`deploy/seed.json`, deployment settings from the environment, and 6 tests.
+
+**What I changed or checked:**
+
+- **Hugging Face shows a Space inside a frame** on huggingface.co, which Django's default
+  `X-Frame-Options: DENY` blocks. `DJANGO_FRAME_ANCESTORS` replaces it with a
+  Content-Security-Policy that allows only the listed sites. WhiteNoise answers before
+  Django's middleware, so the page got no frame rule at all at first; it now adds the same
+  rule itself (`config/frames.py`). Checked both in the response headers.
+- **Everything is made while building:** the database, the static files, the ChromaDB
+  library and the embedding model, so the Space starts ready.
+- **One gunicorn process,** so only one writer uses SQLite and ChromaDB, and a 5-minute
+  timeout, because judging waits when Groq asks it to.
+- Ran it in production mode on my laptop (`DJANGO_DEBUG=false`, the Dockerfile's build
+  steps in a temporary folder): the page, the API with the 9 seeded papers, the admin's
+  static files, and the labelling page hidden (404).

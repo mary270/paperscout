@@ -39,6 +39,21 @@ ALLOWED_HOSTS = [
     if host.strip()
 ]
 
+# Deployment (Dockerfile, Hugging Face Spaces). The Space's address, for example
+# https://name-paperscout.hf.space, so form posts such as the admin login pass Django's
+# CSRF origin check.
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip() for origin in env('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(',') if origin.strip()
+]
+# Hugging Face serves the app over HTTPS through a proxy, which tells Django with this header.
+if env('DJANGO_BEHIND_HTTPS_PROXY', 'false').lower() == 'true':
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+# Sites allowed to show the page in a frame. Hugging Face shows a Space inside a frame on
+# huggingface.co, which Django's default (X-Frame-Options: DENY) would block.
+FRAME_ANCESTORS = [
+    site.strip() for site in env('DJANGO_FRAME_ANCESTORS', '').split(',') if site.strip()
+]
+
 INSTALLED_APPS = [
     'django.contrib.admin',
     'django.contrib.auth',
@@ -52,6 +67,8 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    # Serves the built React page and Django's own static files (STATIC_ROOT, FRONTEND_DIR).
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -59,6 +76,10 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
+if FRAME_ANCESTORS:
+    MIDDLEWARE.remove('django.middleware.clickjacking.XFrameOptionsMiddleware')
+    MIDDLEWARE.append('django.middleware.csp.ContentSecurityPolicyMiddleware')
+    SECURE_CSP = {'frame-ancestors': ["'self'", *FRAME_ANCESTORS]}
 
 ROOT_URLCONF = 'config.urls'
 
@@ -99,6 +120,20 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = 'static/'
+# Where `collectstatic` puts Django's own static files (the admin's) for WhiteNoise.
+STATIC_ROOT = Path(env('DJANGO_STATIC_ROOT', str(BASE_DIR / '.cache' / 'static')))
+
+# The built React page (`npm run build` in frontend/). When it exists, Django serves it at
+# /, so the page and the API are one site, as with Vite's proxy in development.
+FRONTEND_DIR = Path(env('FRONTEND_DIR', str(BASE_DIR.parent / 'frontend' / 'dist')))
+if FRONTEND_DIR.is_dir():
+    WHITENOISE_ROOT = FRONTEND_DIR
+    WHITENOISE_INDEX_FILE = True
+    # WhiteNoise answers before Django's middleware runs, so the page gets the same frame
+    # rule here: only these sites (or none) may show it in a frame.
+    from config.frames import add_frame_header
+
+    WHITENOISE_ADD_HEADERS_FUNCTION = add_frame_header
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # The API is single-user and local (the proposal leaves out multiple users), so it returns
