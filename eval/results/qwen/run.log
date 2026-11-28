@@ -1,0 +1,48 @@
+correction  1/10 2611.11793  label yes  ->  keep 0.70 (clear)
+correction  2/10 2611.17712  label yes  ->  keep 0.70 (clear)
+correction  3/10 2611.21975  label yes  ->  keep 0.60 (unclear)
+correction  4/10 2611.25477  label yes  ->  keep 0.80 (clear)
+correction  5/10 2610.12703  label no   ->  skip 0.35 (clear)
+correction  6/10 2610.20671  label no   ->  skip 0.10 (clear)
+correction  7/10 2610.24381  label no   ->  keep 0.60 (unclear)  WRONG
+correction  8/10 2610.33479  label no   ->  skip 0.30 (clear)
+correction  9/10 2611.01682  label no   ->  skip 0.05 (clear)
+correction 10/10 2611.07431  label no   ->  skip 0.35 (clear)
+before      1/10 2611.11071  label yes  ->  keep 0.60 (unclear)
+before      2/10 2611.11833  label yes  ->  skip 0.35 (clear)  WRONG
+before      3/10 2611.13884  label yes  ->  keep 0.85 (clear)
+before      4/10 2611.13912  label yes  ->  keep 0.85 (clear)
+before      5/10 2611.24440  label yes  ->  keep 0.80 (clear)
+before      6/10 2609.25978  label no   ->  skip 0.40 (unclear)
+before      7/10 2609.31682  label no   ->  skip 0.20 (clear)
+before      8/10 2610.01807  label no   ->  skip 0.30 (clear)
+before      9/10 2610.39848  label no   ->  skip 0.05 (clear)
+before     10/10 2611.03245  label no   ->  skip 0.05 (clear)
+after       1/10 2611.11071  label yes  ->  skip 0.45 (unclear)  WRONG
+Stopped: Cannot connect to https://api.groq.com/openai/v1. Check the internet connection.. Run the same command later to resume.
+
+Results ("keep" is the positive answer)
+phase       papers   prec  recall     F1    acc  unclear   tokens  wait s
+correction      10   0.80    1.00   0.89   0.90        2    74236     404
+before          10   1.00    0.80   0.89   0.90        2    70044     330
+after            1   0.00    0.00   0.00   0.00        1     7515      30
+  changed: 2611.11071 label yes: keep 0.60 -> skip 0.45 (now wrong)
+Written to ..\eval\results\qwen\summary.json
+after       2/10 2611.11833  label yes  ->  keep 0.60 (unclear)
+after       3/10 2611.13884  label yes  ->  keep 0.85 (clear)
+after       4/10 2611.13912  label yes  ->  keep 0.85 (clear)
+after       5/10 2611.24440  label yes  ->  keep 0.80 (clear)
+after       6/10 2609.25978  label no   ->  skip 0.40 (unclear)
+after       7/10 2609.31682  label no   ->  skip 0.20 (clear)
+after       8/10 2610.01807  label no   ->  skip 0.35 (clear)
+after       9/10 2610.39848  label no   ->  skip 0.05 (clear)
+after      10/10 2611.03245  label no   ->  skip 0.05 (clear)
+
+Results ("keep" is the positive answer)
+phase       papers   prec  recall     F1    acc  unclear   tokens  wait s
+correction      10   0.80    1.00   0.89   0.90        2    74236     404
+before          10   1.00    0.80   0.89   0.90        2    70044     330
+after           10   1.00    0.80   0.89   0.90        3    78432     490
+  changed: 2611.11071 label yes: keep 0.60 -> skip 0.45 (now wrong)
+  changed: 2611.11833 label yes: skip 0.35 -> keep 0.60 (now right)
+Written to ..\eval\results\qwen\summary.json

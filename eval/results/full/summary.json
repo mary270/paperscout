@@ -1,0 +1,103 @@
+{
+  "correction": {
+    "papers": 20,
+    "errors": 0,
+    "tp": 4,
+    "fp": 2,
+    "fn": 0,
+    "tn": 14,
+    "precision": 0.667,
+    "recall": 1.0,
+    "f1": 0.8,
+    "accuracy": 0.9,
+    "unclear_paths": 5,
+    "fallback_used": 0,
+    "tokens": 141259,
+    "seconds": 674.8,
+    "rate_limit_wait_seconds": 483.0
+  },
+  "before": {
+    "papers": 29,
+    "errors": 0,
+    "tp": 5,
+    "fp": 8,
+    "fn": 0,
+    "tn": 16,
+    "precision": 0.385,
+    "recall": 1.0,
+    "f1": 0.556,
+    "accuracy": 0.724,
+    "unclear_paths": 9,
+    "fallback_used": 0,
+    "tokens": 216738,
+    "seconds": 824.0,
+    "rate_limit_wait_seconds": 569.0
+  },
+  "after": {
+    "papers": 29,
+    "errors": 0,
+    "tp": 5,
+    "fp": 2,
+    "fn": 0,
+    "tn": 22,
+    "precision": 0.714,
+    "recall": 1.0,
+    "f1": 0.833,
+    "accuracy": 0.931,
+    "unclear_paths": 6,
+    "fallback_used": 0,
+    "tokens": 213303,
+    "seconds": 94635.6,
+    "rate_limit_wait_seconds": 3890.0
+  },
+  "changed": [
+    {
+      "arxiv_id": "2609.25978",
+      "title": "Faithful Faithfulness Evaluations: Challenges & Pitfalls Learned from a Breast MRI Case Study",
+      "label": "no",
+      "before": "keep 0.65",
+      "after": "skip 0.42",
+      "now_right": true
+    },
+    {
+      "arxiv_id": "2610.01807",
+      "title": "PhaseAT: Fourier Phase Adversarial Training for Medical Image Domain Generalization",
+      "label": "no",
+      "before": "keep 0.65",
+      "after": "skip 0.38",
+      "now_right": true
+    },
+    {
+      "arxiv_id": "2611.10960",
+      "title": "Anatomy-Activated Mixture-of-Experts for 3D Medical Vision-Language Pre-training",
+      "label": "no",
+      "before": "keep 0.55",
+      "after": "skip 0.38",
+      "now_right": true
+    },
+    {
+      "arxiv_id": "2611.17919",
+      "title": "Vessel2Brain: Edge-Aware Multi-Scale Flow Matching for 3D Brain Image Generation from Vessel Masks",
+      "label": "no",
+      "before": "keep 0.60",
+      "after": "skip 0.34",
+      "now_right": true
+    },
+    {
+      "arxiv_id": "2611.21412",
+      "title": "Flexible Multi-Stack Super-Resolution of Clinical Brain MRI Using Hetero-Orientation Variational Encoding: Expert Reader Evaluation in a Nigerian Cohort",
+      "label": "no",
+      "before": "keep 0.72",
+      "after": "skip 0.45",
+      "now_right": true
+    },
+    {
+      "arxiv_id": "2611.23189",
+      "title": "Retrieval-Augmented Correction for Generalist Medical Image Segmentation",
+      "label": "no",
+      "before": "keep 0.55",
+      "after": "skip 0.38",
+      "now_right": true
+    }
+  ]
+}

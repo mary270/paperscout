@@ -96,8 +96,8 @@ daily limit, no internet), running the same command again resumes where it stopp
 
 ## Results: two pilots (25 November 2026)
 
-Groq's free tier allows 8,000 tokens a minute, and one paper costs about 9,000 to 11,000
-tokens, so the full eval (78 runs) did not fit before the deadline. `--pilot` runs 10
+Groq's free tier allows 8,000 tokens a minute and has a daily limit, and one paper costs
+about 7,000 to 11,000 tokens, so I started with pilots. `--pilot` runs 10
 correction papers (up to half of them relevant, so the agent can be corrected both ways)
 and 10 held-out papers (5 yes, 5 no) before and after, chosen by the file's order, never
 by results.
@@ -174,7 +174,79 @@ PhaseAT (2610.01807, label no) stayed a wrong keep in both.
   tool. The saved correction-set papers it saw through `search_library` may have helped,
   or it may be noise.
 
-**Next:** all 29 held-out papers, each run three times, and on a second model.
+The full eval and a second model came next (below).
+
+## Results: the full eval (27 and 28 November 2026)
+
+All 78 runs with the strict labels on `openai/gpt-oss-120b`: the 20 correction papers,
+then the 29 held-out papers (5 relevant, 24 not) before and after. Groq's daily limit
+stopped it after the first two "after" papers, so the rest ran the next day; the command
+resumed by itself. 571,300 tokens in all; no failed runs and no fallback model. Results:
+`results/full/` (`groq.jsonl`, `summary.json`, `run.log`).
+
+| Held-out set (29) | Precision | Recall | F1 | Accuracy |
+| --- | --- | --- | --- | --- |
+| Before corrections | 0.38 | 1.00 | 0.56 | 21 of 29 |
+| **After corrections** | **0.71** | **1.00** | **0.83** | **27 of 29** |
+
+The correction phase judged 20 papers and recorded 2 corrections, both papers the agent
+kept and I labelled no: 2610.12703 (attention explainability with gaze, not tumours) and
+2611.10070 (frequency-consistent synthesis for medical images, a general tool).
+
+**Before**, the agent never missed a relevant paper but kept 8 that are close to my topic:
+brain MRI without tumours (super-resolution, image generation), general medical-imaging
+tools (an annotation tool, generalist segmentation, a 3D foundation model) and
+explainability on other organs, mostly scored 0.55 to 0.75.
+
+**After**, 6 of those 8 changed from a wrong keep to a right skip, and no decision changed
+the other way:
+
+| Paper | Before | After |
+| --- | --- | --- |
+| 2609.25978 Faithfulness evaluations, a breast MRI case study | keep 0.65 | skip 0.42 |
+| 2610.01807 PhaseAT, domain generalization | keep 0.65 | skip 0.38 |
+| 2611.10960 Anatomy-activated mixture of experts, 3D pre-training | keep 0.55 | skip 0.38 |
+| 2611.17919 Vessel2Brain, 3D brain image generation | keep 0.60 | skip 0.34 |
+| 2611.21412 Super-resolution of clinical brain MRI | keep 0.72 | skip 0.45 |
+| 2611.23189 Retrieval-augmented generalist segmentation | keep 0.55 | skip 0.38 |
+
+Still wrong after: MedImgAnnotator (2611.22450, keep 0.62 both times) and VoxForge
+(2611.25309, keep 0.75 then 0.73). Recall stayed 1.00.
+
+**What I claim, and what I do not:**
+
+- On these 29 unseen papers, with the memory from the correction phase, PaperScout kept
+  every relevant paper and dropped 6 of its 8 near-topic keeps. All 6 changes went the
+  right way; if decisions flipped at random, 6 of 6 in one direction would happen about
+  3% of the time.
+- What helped is the whole memory from the correction phase, not only the two corrections:
+  the 20 correction-set papers are saved with my labels, and `search_library` shows the
+  closest of them on every path. Four of the six changes took the clear path, where the
+  corrections tool is not required.
+- One run per paper, and the "before" and "after" runs were on different days. I have seen
+  one borderline paper move from skip 0.34 to keep 0.60 with nothing changed, so the size
+  of the effect needs repeated runs.
+
+## A second model (`qwen/qwen3.8-27b`, the pilot)
+
+The same 20-paper pilot as run 2 (strict labels) on a second model. Groq counts its limits
+per model, so it ran while `gpt-oss-120b` waited. Results: `results/qwen/`.
+
+| Held-out pilot (10, 5 relevant) | Precision | Recall | F1 | Accuracy |
+| --- | --- | --- | --- | --- |
+| gpt-oss-120b, before | 0.71 | 1.00 | 0.83 | 8 of 10 |
+| gpt-oss-120b, after | 0.83 | 1.00 | 0.91 | 9 of 10 |
+| qwen3.8-27b, before | 1.00 | 0.80 | 0.89 | 9 of 10 |
+| qwen3.8-27b, after | 1.00 | 0.80 | 0.89 | 9 of 10 |
+
+The two models make opposite mistakes: gpt-oss-120b keeps every relevant paper and some
+near-topic ones; Qwen keeps nothing wrong but missed one relevant paper (2611.11833 before
+corrections, 2611.11071 after). Qwen's correction phase recorded 1 correction, and two
+borderline held-out decisions changed, one to right and one to wrong, so its accuracy
+stayed 9 of 10. About 7,400 tokens a paper for both. gpt-oss-120b stays the main model:
+for finding papers, a missed relevant paper costs more than an extra abstract to read.
+
+**Next:** run each held-out paper three times on both models, to measure the spread.
 
 ## Getting new candidates
 

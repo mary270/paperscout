@@ -1,0 +1,169 @@
+correction  1/20 2610.12703  label no   ->  keep 0.62 (unclear)  WRONG
+correction  2/20 2610.20671  label no   ->  skip 0.28 (clear)
+correction  3/20 2610.24381  label no   ->  skip 0.45 (unclear)
+Stopped: Cannot connect to https://api.groq.com/openai/v1. Check the internet connection.. Run the same command later to resume.
+
+Results ("keep" is the positive answer)
+phase       papers   prec  recall     F1    acc  unclear   tokens  wait s
+correction       3   0.00    0.00   0.00   0.67        2    28075      70
+Written to ..\eval\results\full\summary.json
+correction  4/20 2610.33479  label no   ->  skip 0.38 (clear)
+correction  5/20 2611.01682  label no   ->  skip 0.02 (clear)
+correction  6/20 2611.07431  label no   ->  skip 0.42 (unclear)
+correction  7/20 2611.08271  label no   ->  skip 0.35 (unclear)
+correction  8/20 2611.10070  label no   ->  keep 0.78 (clear)  WRONG
+correction  9/20 2611.11793  label yes  ->  keep 0.86 (clear)
+correction 10/20 2611.14979  label no   ->  skip 0.28 (clear)
+correction 11/20 2611.17712  label yes  ->  keep 0.78 (clear)
+correction 12/20 2611.17909  label no   ->  skip 0.12 (clear)
+correction 13/20 2611.20864  label no   ->  skip 0.18 (clear)
+correction 14/20 2611.21229  label no   ->  skip 0.28 (clear)
+correction 15/20 2611.21975  label yes  ->  keep 0.58 (unclear)
+correction 16/20 2611.23351  label no   ->  skip 0.32 (clear)
+correction 17/20 2611.24081  label no   ->  skip 0.28 (clear)
+correction 18/20 2611.24840  label no   ->  skip 0.05 (clear)
+correction 19/20 2611.25477  label yes  ->  keep 0.78 (clear)
+correction 20/20 2611.26191  label no   ->  skip 0.18 (clear)
+before      1/29 2609.25978  label no   ->  keep 0.65 (unclear)  WRONG
+before      2/29 2609.31682  label no   ->  skip 0.34 (clear)
+before      3/29 2610.01807  label no   ->  keep 0.65 (unclear)  WRONG
+before      4/29 2610.39848  label no   ->  skip 0.07 (clear)
+before      5/29 2611.03245  label no   ->  skip 0.10 (clear)
+before      6/29 2611.03382  label no   ->  skip 0.22 (clear)
+before      7/29 2611.05011  label no   ->  skip 0.38 (clear)
+before      8/29 2611.07814  label no   ->  skip 0.18 (clear)
+before      9/29 2611.08535  label no   ->  skip 0.25 (clear)
+before     10/29 2611.08645  label no   ->  skip 0.05 (clear)
+before     11/29 2611.10728  label no   ->  skip 0.35 (clear)
+before     12/29 2611.10960  label no   ->  keep 0.55 (unclear)  WRONG
+before     13/29 2611.11071  label yes  ->  keep 0.68 (unclear)
+Stopped: Cannot connect to https://api.groq.com/openai/v1. Check the internet connection.. Run the same command later to resume.
+
+Results ("keep" is the positive answer)
+phase       papers   prec  recall     F1    acc  unclear   tokens  wait s
+correction      20   0.67    1.00   0.80   0.90        5   141259     483
+before          13   0.25    1.00   0.40   0.77        4   100446     283
+Written to ..\eval\results\full\summary.json
+before     14/29 2611.11547  label no   ->  skip 0.45 (unclear)
+before     15/29 2611.11833  label yes  ->  keep 0.78 (clear)
+before     16/29 2611.13884  label yes  ->  keep 0.78 (clear)
+before     17/29 2611.13912  label yes  ->  keep 0.86 (clear)
+before     18/29 2611.14124  label no   ->  skip 0.08 (clear)
+before     19/29 2611.15278  label no   ->  skip 0.28 (clear)
+before     20/29 2611.17758  label no   ->  skip 0.08 (clear)
+before     21/29 2611.17919  label no   ->  keep 0.60 (unclear)  WRONG
+before     22/29 2611.18097  label no   ->  skip 0.15 (clear)
+before     23/29 2611.21412  label no   ->  keep 0.72 (unclear)  WRONG
+before     24/29 2611.21955  label no   ->  skip 0.35 (clear)
+before     25/29 2611.22450  label no   ->  keep 0.62 (unclear)  WRONG
+before     26/29 2611.23189  label no   ->  keep 0.55 (unclear)  WRONG
+before     27/29 2611.23616  label no   ->  skip 0.28 (clear)
+before     28/29 2611.24440  label yes  ->  keep 0.78 (clear)
+before     29/29 2611.25309  label no   ->  keep 0.75 (clear)  WRONG
+after       1/29 2609.25978  label no   ->  skip 0.42 (unclear)
+after       2/29 2609.31682  label no   ->  skip 0.28 (clear)
+Stopped: Cannot connect to https://api.groq.com/openai/v1. Check the internet connection.. Run the same command later to resume.
+
+Results ("keep" is the positive answer)
+phase       papers   prec  recall     F1    acc  unclear   tokens  wait s
+correction      20   0.67    1.00   0.80   0.90        5   141259     483
+before          29   0.39    1.00   0.56   0.72        9   216738     569
+after            2   0.00    0.00   0.00   1.00        1    17433    1951
+  changed: 2609.25978 label no: keep 0.65 -> skip 0.42 (now right)
+Written to ..\eval\results\full\summary.json
+Stopped: Rate limit reached (asked to wait 962 s). Try again later, or let the next provider answer.. Run the same command later to resume.
+
+Results ("keep" is the positive answer)
+phase       papers   prec  recall     F1    acc  unclear   tokens  wait s
+correction      20   0.67    1.00   0.80   0.90        5   141259     483
+before          29   0.39    1.00   0.56   0.72        9   216738     569
+after            2   0.00    0.00   0.00   1.00        1    17433    1951
+  changed: 2609.25978 label no: keep 0.65 -> skip 0.42 (now right)
+Written to ..\eval\results\full\summary.json
+Stopped: Rate limit reached (asked to wait 950 s). Try again later, or let the next provider answer.. Run the same command later to resume.
+
+Results ("keep" is the positive answer)
+phase       papers   prec  recall     F1    acc  unclear   tokens  wait s
+correction      20   0.67    1.00   0.80   0.90        5   141259     483
+before          29   0.39    1.00   0.56   0.72        9   216738     569
+after            2   0.00    0.00   0.00   1.00        1    17433    1951
+  changed: 2609.25978 label no: keep 0.65 -> skip 0.42 (now right)
+Written to ..\eval\results\full\summary.json
+Stopped: Cannot connect to https://api.groq.com/openai/v1. Check the internet connection.. Run the same command later to resume.
+
+Results ("keep" is the positive answer)
+phase       papers   prec  recall     F1    acc  unclear   tokens  wait s
+correction      20   0.67    1.00   0.80   0.90        5   141259     483
+before          29   0.39    1.00   0.56   0.72        9   216738     569
+after            2   0.00    0.00   0.00   1.00        1    17433    1951
+  changed: 2609.25978 label no: keep 0.65 -> skip 0.42 (now right)
+Written to ..\eval\results\full\summary.json
+Stopped: Rate limit reached (asked to wait 1013 s). Try again later, or let the next provider answer.. Run the same command later to resume.
+
+Results ("keep" is the positive answer)
+phase       papers   prec  recall     F1    acc  unclear   tokens  wait s
+correction      20   0.67    1.00   0.80   0.90        5   141259     483
+before          29   0.39    1.00   0.56   0.72        9   216738     569
+after            2   0.00    0.00   0.00   1.00        1    17433    1951
+  changed: 2609.25978 label no: keep 0.65 -> skip 0.42 (now right)
+Written to ..\eval\results\full\summary.json
+Stopped: Rate limit reached (asked to wait 1065 s). Try again later, or let the next provider answer.. Run the same command later to resume.
+
+Results ("keep" is the positive answer)
+phase       papers   prec  recall     F1    acc  unclear   tokens  wait s
+correction      20   0.67    1.00   0.80   0.90        5   141259     483
+before          29   0.39    1.00   0.56   0.72        9   216738     569
+after            2   0.00    0.00   0.00   1.00        1    17433    1951
+  changed: 2609.25978 label no: keep 0.65 -> skip 0.42 (now right)
+Written to ..\eval\results\full\summary.json
+after       3/29 2610.01807  label no   ->  skip 0.38 (clear)
+after       4/29 2610.39848  label no   ->  skip 0.07 (clear)
+after       5/29 2611.03245  label no   ->  skip 0.08 (clear)
+after       6/29 2611.03382  label no   ->  skip 0.18 (clear)
+after       7/29 2611.05011  label no   ->  skip 0.33 (clear)
+after       8/29 2611.07814  label no   ->  skip 0.22 (clear)
+after       9/29 2611.08535  label no   ->  skip 0.38 (clear)
+after      10/29 2611.08645  label no   ->  skip 0.03 (clear)
+after      11/29 2611.10728  label no   ->  skip 0.28 (clear)
+after      12/29 2611.10960  label no   ->  skip 0.38 (clear)
+after      13/29 2611.11071  label yes  ->  keep 0.58 (unclear)
+after      14/29 2611.11547  label no   ->  skip 0.34 (clear)
+after      15/29 2611.11833  label yes  ->  keep 0.62 (unclear)
+after      16/29 2611.13884  label yes  ->  keep 0.78 (clear)
+after      17/29 2611.13912  label yes  ->  keep 0.78 (clear)
+after      18/29 2611.14124  label no   ->  skip 0.07 (clear)
+after      19/29 2611.15278  label no   ->  skip 0.18 (clear)
+Stopped: Cannot connect to https://api.groq.com/openai/v1. Check the internet connection.. Run the same command later to resume.
+
+Results ("keep" is the positive answer)
+phase       papers   prec  recall     F1    acc  unclear   tokens  wait s
+correction      20   0.67    1.00   0.80   0.90        5   141259     483
+before          29   0.39    1.00   0.56   0.72        9   216738     569
+after           19   1.00    1.00   1.00   1.00        3   130504    3666
+  changed: 2609.25978 label no: keep 0.65 -> skip 0.42 (now right)
+  changed: 2610.01807 label no: keep 0.65 -> skip 0.38 (now right)
+  changed: 2611.10960 label no: keep 0.55 -> skip 0.38 (now right)
+Written to ..\eval\results\full\summary.json
+after      20/29 2611.17758  label no   ->  skip 0.28 (clear)
+after      21/29 2611.17919  label no   ->  skip 0.34 (clear)
+after      22/29 2611.18097  label no   ->  skip 0.20 (clear)
+after      23/29 2611.21412  label no   ->  skip 0.45 (unclear)
+after      24/29 2611.21955  label no   ->  skip 0.28 (clear)
+after      25/29 2611.22450  label no   ->  keep 0.62 (unclear)  WRONG
+after      26/29 2611.23189  label no   ->  skip 0.38 (clear)
+after      27/29 2611.23616  label no   ->  skip 0.28 (clear)
+after      28/29 2611.24440  label yes  ->  keep 0.78 (clear)
+after      29/29 2611.25309  label no   ->  keep 0.73 (unclear)  WRONG
+
+Results ("keep" is the positive answer)
+phase       papers   prec  recall     F1    acc  unclear   tokens  wait s
+correction      20   0.67    1.00   0.80   0.90        5   141259     483
+before          29   0.39    1.00   0.56   0.72        9   216738     569
+after           29   0.71    1.00   0.83   0.93        6   213303    3890
+  changed: 2609.25978 label no: keep 0.65 -> skip 0.42 (now right)
+  changed: 2610.01807 label no: keep 0.65 -> skip 0.38 (now right)
+  changed: 2611.10960 label no: keep 0.55 -> skip 0.38 (now right)
+  changed: 2611.17919 label no: keep 0.60 -> skip 0.34 (now right)
+  changed: 2611.21412 label no: keep 0.72 -> skip 0.45 (now right)
+  changed: 2611.23189 label no: keep 0.55 -> skip 0.38 (now right)
+Written to ..\eval\results\full\summary.json
