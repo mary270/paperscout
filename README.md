@@ -17,7 +17,7 @@ Phase 3 project for the Arbisoft internship (web track). The proposal was approv
 | --- | --- | --- |
 | 1 | Scaffold, model interface (Groq and Ollama), paste a link and get a verdict | Done: paste to verdict end to end, with a Playwright test. Eval candidates collected; labelling in progress |
 | 2 | Memory, corrections, the unclear path, retry and fallback, trace view | Done: memory, library, corrections, the agent loop, fallback, trace view, paper at a glance; 95% test coverage |
-| 3 | Supervisor, digest, MCP server, eval on both models, deployment | Not started |
+| 3 | Supervisor, digest, MCP server, eval on both models, deployment | In progress: supervisor and digest (backend) done |
 | Final | Code freeze, README, presentation, demo video | Not started |
 
 ## Architecture
@@ -216,6 +216,30 @@ First live run on Groq (`judge_paper`, 23 November 2026):
 
 The rules worked, but the agent uses 5 to 20 times the tokens of the Week 1 judge, and the
 runs took 67 to 149 seconds. Shorter tool results come in W2-5b.
+
+### The supervisor and the digest
+
+`POST /api/v1/ask/` takes a request in plain words (`backend/agent/supervisor.py`):
+
+| Request | Plan | Workers |
+| --- | --- | --- |
+| one bare link | judge (decided by code, no model call) | judge |
+| "Which 3 of these should I read first? <links>" | rank | judge each, then digest |
+| "What was new for me this week?" | digest | digest (kept papers of the last 7 days) |
+| anything else | unsupported | none |
+
+The links are found by code, never by the model, so none can be dropped or invented. The
+model decides only the intent, and code checks it against the request (for example "rank"
+with one link becomes "judge"). How many to mark "read first" is also read by code ("top 3",
+"which 2", default 5), and a paper judged skip is never marked read first. The digest worker
+(`backend/agent/digest.py`) must list every paper exactly once; otherwise it is asked once
+more, and then the papers are ordered by verdict and score, and the result says so.
+
+```bash
+cd backend
+uv run python manage.py ask "Which 3 of these should I read first? 2611.13912 2611.24440 2611.17712"
+uv run python manage.py ask "What was new for me this week?"
+```
 
 ### The trace view
 
