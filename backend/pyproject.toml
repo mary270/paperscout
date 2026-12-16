@@ -7,10 +7,13 @@ dependencies = [
     "chromadb==1.5.9",
     "django==6.1.1",
     "djangorestframework==3.18.3",
+    "gunicorn==27.0.1",
     "httpx==0.28.1",
     "mcp==2.3.0",
     "pydantic==2.14.4",
     "python-dotenv==1.2.3",
+    "waitress==3.0.2",
+    "whitenoise==6.12.0",
 ]
 
 [dependency-groups]
