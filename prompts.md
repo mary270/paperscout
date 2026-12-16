@@ -32,3 +32,44 @@ tests on both sides.
 - `npm audit` reports 6 high-severity issues, all from one ReDoS advisory in `picomatch`
   (GHSA-fc5q-39xc-vjpf), which Vite and Vitest use. The advisory covers every version, so
   there is no fix to install yet. It affects the dev tools only, not the built page.
+
+## Week 1, step 2: model interface (18 November 2026)
+
+**Prompt:** "Start step 2": one model interface with two providers, Groq and Ollama, each
+able to stand in for the other.
+
+**What came back:** `backend/llm/`, a small package that does not import Django:
+
+- `ChatProvider`: one class for both providers, because both speak OpenAI's
+  chat-completions format. Every failure becomes a `ModelError` with a kind (`auth`,
+  `rate_limit`, `unavailable`, `timeout`, `model_missing`, `bad_request`, `bad_response`)
+  and a message that says what to do, for example "Run: ollama pull qwen2.5:3b".
+- `ModelClient`: tries the providers in order. It fails over only for problems another
+  provider can fix, and records which providers it skipped so a trace can show it later.
+- `python manage.py check_models --failover`: a live check of each provider.
+- 34 new tests, all against `httpx.MockTransport`, so they run offline.
+
+**What I changed or checked:**
+
+- Kept agent-lab's rate-limit handling (wait as told, at most 30 s, 3 retries), because
+  the Groq free tier hit it in week 4.
+- A wrong key or a refused request does **not** fail over. Sending the same bad request to
+  the second provider would hide a bug in our code behind a slower answer.
+- Tool arguments are accepted both as a JSON string (OpenAI's format) and as an object
+  (Ollama's own API uses objects). Checked live on 19 November: Ollama's OpenAI endpoint
+  sends a JSON string, like Groq, so the object case is only a safety net.
+- Arguments that are not valid JSON are kept as raw text, so the judge in step 4 can show
+  the model its mistake and retry.
+- Not every model obeys a forced tool choice, so the docstring says the caller must still
+  check which tool was called.
+- **Live check (19 November):** `check_models --failover` reported 2 of 2 providers
+  working, and the failover request was answered by Groq (first choice) in 0.9 s.
+- **One live tool call to Ollama (`qwen2.5:3b`), on a CPU-only laptop:**
+  - With the tool forced, it called `give_verdict` with valid arguments in about 10 s
+    (173 input + 78 output tokens).
+  - Without forcing, it answered in plain text and called no tool. So the judge in step 4
+    must always force the verdict tool, and still check that it was called.
+  - It said **skip** for "U-Net for glioma segmentation on BraTS" against the topic "brain
+    tumor segmentation", which is a clear keep. One example proves nothing, but it is an
+    early sign that the 3b model may be much weaker than Groq's 120b model. The Week 3
+    side-by-side eval will measure it.

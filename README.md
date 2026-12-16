@@ -15,7 +15,7 @@ Phase 3 project for the Arbisoft internship (web track). The proposal was approv
 
 | Week | What | State |
 | --- | --- | --- |
-| 1 | Scaffold, model interface (Groq and Ollama), paste a link and get a verdict | In progress: scaffold done |
+| 1 | Scaffold, model interface (Groq and Ollama), paste a link and get a verdict | In progress: scaffold and model interface done |
 | 2 | Memory, corrections, the unclear path, retry and fallback, trace view | Not started |
 | 3 | Supervisor, digest, MCP server, eval on both models, deployment | Not started |
 | Final | Code freeze, README, presentation, demo video | Not started |
@@ -39,7 +39,35 @@ ChromaDB: abstracts and corrections
 MCP server: library resource + search tool
 ```
 
-Only the first line exists so far: the React page calls the Django API's health check.
+Built so far: the React page calling the Django API's health check, and the model
+interface (`backend/llm/`).
+
+### The model interface
+
+`backend/llm/` is one interface with two providers. Groq and Ollama both speak OpenAI's
+chat-completions format, so one class (`ChatProvider`) serves both; only the address, key
+and model differ. `ModelClient` tries the providers in `LLM_PROVIDERS` order.
+
+| Provider | Model | Why |
+| --- | --- | --- |
+| Groq (hosted, free tier) | `openai/gpt-oss-120b` | Used in the week 4 and 5 work, where it followed tool-call instructions well. The 20b model looped on multi-step questions. Fast, but the free tier has per-minute and daily limits. |
+| Ollama (local) | `qwen2.5:3b` | Runs on a laptop without a GPU, needs no key and has no rate limit, and is trained for tool calls. Slower and weaker than the 120b model, which the side-by-side eval in Week 3 will measure. |
+
+How failures are handled:
+
+| What happened | What PaperScout does |
+| --- | --- |
+| Rate limited (429) | Waits as long as the provider asks (up to 30 s, 3 times), then lets the next provider answer |
+| Provider down, timed out, or the model is not pulled | The next provider answers, and the result records the failover |
+| Wrong key, or the request was refused (400) | Stops with the provider's message; another provider would not fix it |
+| Groq has no key set | Groq is left out of the order |
+
+Check both providers with real requests (uses a few Groq tokens):
+
+```bash
+cd backend
+uv run python manage.py check_models --failover
+```
 
 ### Decisions from the proposal review
 
@@ -102,7 +130,7 @@ npm run lint
 ## Repository layout
 
 ```
-backend/    Django project (config/) and the papers app
+backend/    Django project (config/), the papers app, and llm/ (the model interface)
 frontend/   React + Vite + Tailwind
 prompts.md  Significant prompts, what came back, and what I changed
 ```
