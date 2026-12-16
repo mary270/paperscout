@@ -61,7 +61,13 @@ export default function App() {
 
   function handleJudged(paper) {
     setHighlightId(paper.id)
-    if (paper.already_saved) {
+    if (paper.duplicate) {
+      const { pasted_arxiv_id: pasted, similarity } = paper.duplicate
+      setNotice(
+        `${pasted} looks like a copy of “${paper.title}” in your reading list ` +
+          `(similarity ${similarity.toFixed(2)}), so it was not judged again.`,
+      )
+    } else if (paper.already_saved) {
       setNotice(`Already in your reading list: “${paper.title}”.`)
     } else {
       setNotice(null)

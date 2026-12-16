@@ -91,12 +91,17 @@ class PaperList(generics.ListAPIView):
         except services.InvalidArxivId as invalid:
             return error(str(invalid), 'invalid_id', status.HTTP_400_BAD_REQUEST)
         except services.AlreadyJudged as already:
-            body = {**PaperSerializer(already.paper).data, 'already_saved': True}
+            body = {
+                **PaperSerializer(already.paper).data,
+                'already_saved': True,
+                # Set when the pasted paper is a near-copy of this saved one.
+                'duplicate': already.duplicate,
+            }
             return Response(body, status=status.HTTP_200_OK)
         except JudgeError as failure:
             return error(failure.message, failure.kind, JUDGE_ERROR_STATUS[failure.kind])
 
-        body = {**PaperSerializer(paper).data, 'already_saved': False}
+        body = {**PaperSerializer(paper).data, 'already_saved': False, 'duplicate': None}
         return Response(body, status=status.HTTP_201_CREATED)
 
 

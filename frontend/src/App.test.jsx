@@ -250,6 +250,32 @@ describe('paste box', () => {
     expect(screen.getByText('1 paper')).toBeInTheDocument()
   })
 
+  test('says when a pasted paper is a near-copy of a saved one', async () => {
+    stubApi({
+      ...healthy,
+      'GET /api/v1/papers/': () => jsonResponse(200, page([makePaper(1)])),
+      'POST /api/v1/papers/': () =>
+        jsonResponse(200, {
+          ...makePaper(1),
+          already_saved: true,
+          duplicate: { pasted_arxiv_id: '2611.09999', pasted_title: 'Paper number 1', similarity: 0.973 },
+        }),
+    })
+    const user = userEvent.setup()
+    render(<App />)
+    await screen.findAllByRole('article')
+
+    await user.type(screen.getByLabelText('arXiv link or id'), '2611.09999')
+    await user.click(screen.getByRole('button', { name: 'Judge paper' }))
+
+    expect(
+      await screen.findByText(
+        '2611.09999 looks like a copy of “Paper number 1” in your reading list (similarity 0.97), so it was not judged again.',
+      ),
+    ).toBeInTheDocument()
+    expect(screen.getAllByRole('article')).toHaveLength(1)
+  })
+
   test('shows the API error and keeps the text to fix', async () => {
     stubApi({
       ...healthy,

@@ -15,6 +15,7 @@ from llm import ModelError
 
 from . import services
 from .models import Paper, Verdict
+from .test_support import FreshLibrary
 
 TOPIC = 'Brain tumor segmentation in MRI.'
 SKIP = {
@@ -53,7 +54,7 @@ def make_paper(arxiv_id, decision='keep', score=0.9, title=None, age_minutes=0):
 
 
 @override_settings(RESEARCH_TOPIC=TOPIC)
-class PasteTests(TestCase):
+class PasteTests(FreshLibrary, TestCase):
     url = reverse('papers:paper-list')
 
     def paste(self, text, *answers, arxiv_client=None):
@@ -247,7 +248,7 @@ class VerdictConstraintTests(TestCase):
             )
 
 
-class E2EFakesTests(TestCase):
+class E2EFakesTests(FreshLibrary, TestCase):
     """The stand-ins Playwright judges with (papers/e2e.py)."""
 
     url = reverse('papers:paper-list')

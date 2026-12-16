@@ -2,6 +2,7 @@
 // are the fixed stand-ins in backend/papers/e2e.py (see playwright.config.js):
 //   2611.00001  a glioma segmentation paper  -> keep 0.91
 //   2611.00002  a lane detection paper       -> skip 0.04
+//   2611.00003  a copy of 2611.00001         -> stopped by the library
 //   anything else                            -> "arXiv has no paper with id ..."
 import { expect, test } from '@playwright/test'
 
@@ -40,6 +41,13 @@ test('paste links, get verdicts, filter the reading list', async ({ page }) => {
   await box.fill('arXiv:2611.00001v1')
   await judge.click()
   await expect(page.getByText(/Already in your reading list/)).toBeVisible()
+  await expect(cards).toHaveCount(2)
+
+  // A near-copy under another id is caught by the library and not judged again.
+  await box.fill('2611.00003')
+  await judge.click()
+  await expect(page.getByText(/2611\.00003 looks like a copy of/)).toBeVisible()
+  await expect(page.getByText(/similarity 1\.00/)).toBeVisible()
   await expect(cards).toHaveCount(2)
 
   // Errors keep the text so it can be fixed.

@@ -16,7 +16,7 @@ Phase 3 project for the Arbisoft internship (web track). The proposal was approv
 | Week | What | State |
 | --- | --- | --- |
 | 1 | Scaffold, model interface (Groq and Ollama), paste a link and get a verdict | Done: paste to verdict end to end, with a Playwright test. Eval candidates collected; labelling in progress |
-| 2 | Memory, corrections, the unclear path, retry and fallback, trace view | In progress: topic in memory done |
+| 2 | Memory, corrections, the unclear path, retry and fallback, trace view | In progress: topic in memory and the ChromaDB library done |
 | 3 | Supervisor, digest, MCP server, eval on both models, deployment | Not started |
 | Final | Code freeze, README, presentation, demo video | Not started |
 
@@ -105,6 +105,37 @@ where it can be edited. Each edit adds a row, so the history is kept, and every 
 records the topic it was judged against: changing the topic does not change verdicts
 already given. Until the first edit, the starting topic from `RESEARCH_TOPIC` is used.
 The `get_topic` tool (`backend/agent/topic.py`) reads it for the agent loop in W2-5.
+
+### The library (ChromaDB) and duplicates
+
+Every judged paper's title and abstract is added to a ChromaDB collection
+(`backend/agent/library.py`), embedded with ChromaDB's default model (all-MiniLM-L6-v2,
+run on the CPU, downloaded once, about 80 MB). Before a pasted paper is judged, the library
+is searched: the same arXiv id, or a paper with similarity **0.92 or more**, counts as a
+near-copy. A near-copy is not judged again; the page says which saved paper it copies and
+how similar it is.
+
+The threshold was checked with the real model on the 137 eval candidates:
+
+| | Similarity |
+| --- | --- |
+| The two most similar **different** papers | 0.824 |
+| Median nearest different paper | 0.661 |
+| **Near-copies** (sentence dropped or reworded, title case changed) | 0.989 to 1.000 |
+
+The library is a helper, not the record: if it cannot be searched, the paper is judged as
+usual and the problem is logged. ChromaDB's anonymous telemetry is turned off. Tests and
+the Playwright run use an in-memory library with a hashed bag-of-words embedding, so they
+never open the real library or download the model.
+
+```bash
+cd backend
+uv run python manage.py library sync                  # add every saved paper
+uv run python manage.py library search "glioma MRI"   # most similar saved papers
+uv run python manage.py library check 2611.24440      # would this paper be a duplicate?
+```
+
+`search_library` is the tool the agent loop (W2-5) will call.
 
 - **The verdict** (`agent/verdict.py`) is a Pydantic model: `decision` (keep or skip),
   `score` (0 to 1) and `reason` (20 to 600 characters). The decision must agree with the
