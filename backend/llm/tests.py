@@ -54,10 +54,10 @@ def transport(*answers):
     return httpx.Client(transport=httpx.MockTransport(handle)), requests
 
 
-def provider(settings, *answers, sleep=None):
+def provider(settings, *answers, sleep=None, **limits):
     http, requests = transport(*answers)
     sleeps = []
-    chat = ChatProvider(settings, http=http, sleep=sleep or sleeps.append)
+    chat = ChatProvider(settings, http=http, sleep=sleep or sleeps.append, **limits)
     return chat, requests, sleeps
 
 
@@ -273,6 +273,29 @@ class RateLimitTests(TestCase):
 
         self.assertEqual(caught.exception.kind, RATE_LIMIT)
         self.assertEqual(len(requests), 4)
+
+    def test_a_longer_limit_waits_out_a_cool_down_inside_the_call(self):
+        # The eval's setting: a 338 s cool-down is waited out, the same request is sent
+        # again, and the paper is not restarted.
+        chat, requests, sleeps = provider(
+            GROQ,
+            (429, 'x', {'retry-after': '338'}),
+            (200, completion()),
+            max_wait_seconds=900,
+        )
+
+        result = chat.chat([{'role': 'user', 'content': 'x'}])
+
+        self.assertEqual((result.text, sleeps, len(requests)), ('ready', [338.0], 2))
+        self.assertEqual(result.rate_limit_wait_ms, 338000)
+
+    def test_more_retries_when_asked(self):
+        chat, requests, _ = provider(
+            GROQ, *[(429, 'x', {'retry-after': '1'})] * 6, (200, completion()), max_retries=8
+        )
+
+        self.assertEqual(chat.chat([{'role': 'user', 'content': 'x'}]).text, 'ready')
+        self.assertEqual(len(requests), 7)
 
 
 class FailoverTests(TestCase):

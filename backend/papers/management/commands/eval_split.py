@@ -16,6 +16,7 @@ from evals.split import (
     count,
     label_of,
     make_split,
+    proportional_split,
     read_labelled,
     write_split,
 )
@@ -30,6 +31,11 @@ class Command(BaseCommand):
         parser.add_argument('--labels', type=Path, default=EVAL_DIR / 'candidates.csv')
         parser.add_argument('--out', type=Path, default=EVAL_DIR / 'eval_set.csv')
         parser.add_argument('--seed', type=int, default=DEFAULT_SEED)
+        parser.add_argument(
+            '--all',
+            action='store_true',
+            help='Use every labelled paper, 40%% of each answer in the correction set.',
+        )
 
     def handle(self, *args, **options):
         path = options['labels']
@@ -42,7 +48,10 @@ class Command(BaseCommand):
             f'{counts.unlabelled} not labelled yet.'
         )
         try:
-            split = make_split(rows, seed=options['seed'])
+            if options['all']:
+                split = proportional_split(rows, seed=options['seed'])
+            else:
+                split = make_split(rows, seed=options['seed'])
         except SplitError as error:
             raise CommandError(str(error)) from error
 

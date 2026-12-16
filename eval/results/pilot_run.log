@@ -1,0 +1,33 @@
+correction  7/10 2611.10070  label no   ->  keep 0.78 (clear)  WRONG
+correction  8/10 2611.10728  label no   ->  skip 0.28 (clear)
+correction  9/10 2611.11071  label yes  ->  keep 0.78 (clear)
+correction 10/10 2611.11833  label yes  ->  keep 0.66 (unclear)
+before      1/10 2611.05011  label yes  ->  ERROR The model kept failing to call a tool (tool_use_failed).
+before      2/10 2611.07814  label yes  ->  skip 0.28 (clear)  WRONG
+before      3/10 2611.08271  label yes  ->  keep 0.55 (unclear)
+before      4/10 2611.08535  label yes  ->  skip 0.38 (clear)  WRONG
+before      5/10 2611.11793  label yes  ->  keep 0.65 (unclear)
+before      6/10 2609.31682  label no   ->  skip 0.28 (clear)
+before      7/10 2610.20671  label no   ->  skip 0.34 (clear)
+before      8/10 2610.24381  label no   ->  keep 0.78 (unclear)  WRONG
+before      9/10 2610.33479  label no   ->  skip 0.30 (unclear)
+before     10/10 2611.01682  label no   ->  skip 0.08 (clear)
+after       1/10 2611.05011  label yes  ->  skip 0.20 (clear)  WRONG
+after       2/10 2611.07814  label yes  ->  skip 0.18 (clear)  WRONG
+after       3/10 2611.08271  label yes  ->  skip 0.42 (unclear)  WRONG
+after       4/10 2611.08535  label yes  ->  skip 0.20 (unclear)  WRONG
+after       5/10 2611.11793  label yes  ->  keep 0.85 (clear)
+after       6/10 2609.31682  label no   ->  skip 0.38 (clear)
+after       7/10 2610.20671  label no   ->  skip 0.22 (clear)
+after       8/10 2610.24381  label no   ->  keep 0.78 (clear)  WRONG
+after       9/10 2610.33479  label no   ->  keep 0.73 (unclear)  WRONG
+after      10/10 2611.01682  label no   ->  skip 0.03 (clear)
+
+Results ("keep" is the positive answer)
+phase       papers   prec  recall     F1    acc  unclear   tokens  wait s
+correction      10   0.50    0.75   0.60   0.60        5    97649     179
+before          10   0.67    0.50   0.57   0.67        4    71360     229  (1 errors)
+after           10   0.33    0.20   0.25   0.40        3    79092     321
+  changed: 2611.08271 label yes: keep 0.55 -> skip 0.42 (now wrong)
+  changed: 2610.33479 label no: skip 0.30 -> keep 0.73 (now wrong)
+Written to C:\Users\marya\Downloads\arbi\paperscout\eval\results\summary.json
