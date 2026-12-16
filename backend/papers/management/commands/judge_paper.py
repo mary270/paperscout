@@ -1,23 +1,26 @@
-"""Live check of the judge: python manage.py judge_paper 1505.04597
+"""Live check of the agent: python manage.py judge_paper 2611.11793
 
-Fetches the paper, asks the model for a verdict against the current topic, and prints the
-verdict with the provider, attempts and tokens. Uses real Groq tokens (about 1,000).
+Runs the agent loop on each paper with the real tools (arXiv, the library, the corrections
+memory and the topic) and prints the path it took, every step and the verdict. It does
+not save anything, so it can be run on any paper. Uses real Groq tokens: several model
+calls per paper.
 """
 
+import json
 import os
 
-from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
-from agent.arxiv import ArxivClient, FileCache
-from agent.judge import JudgeError, judge_paper
+from agent.judge import JudgeError
+from agent.loop import Tools, run_agent
 from llm import ChatProvider, ModelClient, providers_from_env
+from papers import services
 from papers.management.console import tolerate_unprintable_characters
 from papers.models import Topic
 
 
 class Command(BaseCommand):
-    help = 'Judge one arXiv paper against the research topic and print the verdict.'
+    help = 'Run the agent on arXiv papers and print each path, step and verdict.'
 
     def add_arguments(self, parser):
         parser.add_argument('papers', nargs='+', help='arXiv ids or links')
@@ -30,19 +33,23 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         tolerate_unprintable_characters()
         model = self.model(options['provider'])
-        arxiv_client = ArxivClient(cache=FileCache(settings.ARXIV_CACHE_DIR))
-        topic = Topic.current_text()
-        self.stdout.write(f'Topic: {topic}\n')
+        tools = Tools(
+            arxiv_client=services.make_arxiv_client(),
+            library_store=services.make_library(),
+            corrections_store=services.make_corrections(),
+            read_topic=Topic.current_text,
+        )
+        self.stdout.write(f'Topic: {Topic.current_text()}\n')
 
         failures = 0
         for text in options['papers']:
             try:
-                result = judge_paper(text, topic=topic, model=model, arxiv_client=arxiv_client)
+                result = run_agent(text, model=model, tools=tools)
             except JudgeError as error:
                 failures += 1
                 self.stdout.write(self.style.ERROR(f'{text}: [{error.kind}] {error.message}\n'))
                 continue
-            self.show(result)
+            self.show(text, result)
 
         if failures == len(options['papers']):
             raise CommandError('No paper was judged.')
@@ -59,22 +66,58 @@ class Command(BaseCommand):
             raise CommandError(f'{only}: {chosen.problem}')
         return ChatProvider(chosen)
 
-    def show(self, result):
-        verdict = result.verdict
-        style = self.style.SUCCESS if verdict.decision == 'keep' else self.style.WARNING
+    def show(self, text, result):
+        title = result.paper.title if result.paper else text
+        self.stdout.write(self.style.MIGRATE_HEADING(f'{title}'))
+        self.stdout.write(f'  path: {result.path}')
+        for number, step in enumerate(result.tool_steps, 1):
+            self.stdout.write(f'  {number}. {step.name}{describe(step)}')
+        if result.outcome == 'duplicate':
+            dup = result.duplicate
+            self.stdout.write(
+                self.style.WARNING(
+                    f'  DUPLICATE of {dup["arxiv_id"]} (similarity {dup["similarity"]:.3f}); '
+                    'not judged again'
+                )
+            )
+        else:
+            verdict = result.verdict
+            style = self.style.SUCCESS if verdict.decision == 'keep' else self.style.WARNING
+            self.stdout.write(style(f'  {verdict.decision.upper()}  {verdict.score:.2f}'))
+            self.stdout.write(f'  Reason: {verdict.reason}')
+        usage = result.usage
         self.stdout.write(
-            style(f'{verdict.decision.upper()}  {verdict.score:.2f}  {result.paper.title}')
+            f'  {len(result.model_steps)} model calls ({result.provider} {result.model}), '
+            f'{result.latency_ms / 1000:.1f} s, {usage.input_tokens} in + '
+            f'{usage.output_tokens} out tokens\n'
         )
-        self.stdout.write(
-            f'  {result.paper.arxiv_id}v{result.paper.version}  ({result.paper.primary_category})'
+
+
+def describe(step):
+    """A one-line summary of what a tool call did."""
+    if step.blocked:
+        return f'  BLOCKED: {step.blocked}'
+    result = step.result if isinstance(step.result, dict) else {}
+    if step.name == 'give_verdict':
+        if result.get('invalid'):
+            return f'  INVALID: {result["error"].splitlines()[-1]}'
+        verdict = result.get('verdict', {})
+        return f'  {verdict.get("decision")} {verdict.get("score")}  (accepted)'
+    if not result.get('ok'):
+        return f'  error: {result.get("error", "")[:90]}'
+    if step.name == 'fetch_arxiv':
+        return f'  -> {result["paper"]["title"][:60]}'
+    if step.name == 'search_library':
+        best = result['matches'][0] if result['matches'] else None
+        return f'  -> closest {best["similarity"]:.3f}' if best else '  -> library empty'
+    if step.name == 'find_similar_corrections':
+        found = result['corrections']
+        return f'  -> {len(found)} correction(s)' + (
+            f', closest {found[0]["similarity"]:.3f}' if found else ''
         )
-        self.stdout.write(f'  Reason: {verdict.reason}')
-        retries = [a.problem for a in result.attempts if a.problem]
-        if retries:
-            self.stdout.write(f'  Retried after: {retries[0].splitlines()[0]}')
-        seconds = sum(a.latency_ms for a in result.attempts) / 1000
-        self.stdout.write(
-            f'  {result.provider} ({result.model}), {len(result.attempts)} attempt(s), '
-            f'{seconds:.1f} s, {result.usage.input_tokens} in + {result.usage.output_tokens} '
-            'out tokens\n'
+    if step.name == 'compare_with_saved':
+        kept = result['kept']
+        return f'  -> {result["kept_total"]} kept' + (
+            f', closest kept {kept[0]["similarity"]:.3f}' if kept else ''
         )
+    return '  -> ' + json.dumps(result)[:80]

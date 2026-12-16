@@ -84,8 +84,9 @@ class ChatProvider:
     ):
         """Send OpenAI-format messages; return a ChatResult or raise ModelError.
 
-        `tool_choice` is a tool name to force that tool. Not every model obeys it, so the
-        caller must still check which tool, if any, was called.
+        `tool_choice` is a tool name to force that tool, or "required" (call some tool),
+        "auto" or "none". Not every model obeys it, so the caller must still check which
+        tool, if any, was called.
         """
         if self.settings.problem:
             raise ModelError(self.name, AUTH, self.settings.problem)
@@ -97,7 +98,9 @@ class ChatProvider:
         }
         if tools:
             body['tools'] = to_openai_tools(tools)
-        if tool_choice:
+        if tool_choice in ('required', 'auto', 'none'):
+            body['tool_choice'] = tool_choice
+        elif tool_choice:
             body['tool_choice'] = {'type': 'function', 'function': {'name': tool_choice}}
 
         started = self.clock()

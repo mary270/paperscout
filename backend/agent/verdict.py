@@ -10,6 +10,10 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 KEEP_THRESHOLD = 0.5
+# The unclear band (Laraib's note 2): a first verdict scored from UNCLEAR_LOW up to, but not
+# including, UNCLEAR_HIGH must look at past corrections and saved papers before it counts.
+UNCLEAR_LOW = 0.40
+UNCLEAR_HIGH = 0.70
 
 
 class Verdict(BaseModel):

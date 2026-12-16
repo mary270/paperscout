@@ -360,3 +360,55 @@ papers I kept.
   further from the kept segmentation paper (0.517) and furthest from Cityscapes (0.384).
 - The live database had no corrections yet, so the comparison used the model's reasons
   only.
+
+## Week 2, W2-5a: the agent loop and its rules (23 November 2026)
+
+**Prompt:** "Start W2-5a": the judge becomes an agent loop in which the model chooses its
+tools, with hooks enforcing four rules, and path tests against a scripted model.
+
+**What came back:**
+
+- `agent/loop.py`: `run_agent`. The model must call a tool every turn (`tool_choice:
+  "required"`), results go back to it, and `give_verdict` ends the run only when it is
+  valid and no hook blocks it. Every model call, tool call and block is a `Step`.
+- `agent/hooks.py`: fetch before verdict; stop on a duplicate; the unclear rule (0.40 up to
+  0.70 needs both evidence tools); a budget of 8 tool calls; and stop at once when arXiv
+  has no such paper.
+- `llm`: `tool_choice` can now be "required", "auto" or "none" as well as a tool name.
+- `judge_paper` runs the loop and prints the path and every step. It saves nothing; the
+  page switches to the loop in W2-5b.
+- 26 new backend tests (251 in total): the three paths, the rules, the band edges, the
+  budget, invalid verdicts, text answers, unknown tools, bad JSON, a model outage and a
+  run that never ends.
+
+**What I changed or checked:**
+
+- Two ways a run could get stuck, found by reading the loop before testing it:
+  1. A paper that cannot be fetched: the model could never give a verdict, so it would
+     loop to the safety limit and report a misleading error. A hook now stops the run with
+     arXiv's own message.
+  2. The budget used up on an unclear paper: the evidence tools are blocked by the budget,
+     but the unclear rule asked for them, so no verdict could pass. After the budget, the
+     unclear rule lets the verdict through and the run is still marked unclear.
+- One test I wrote first checked nothing (a placeholder body). It now checks that, with the
+  rules switched off, the loop's last guard still refuses a verdict on an unread paper.
+- **Live on Groq:**
+  - **Duplicate:** Cityscapes, already saved, stopped after `search_library` (1.000).
+  - **Unclear:** the IDH-mutation paper's first verdict (0.62) was blocked. The agent
+    checked corrections (none yet) and compared with my 4 kept papers, then gave keep
+    0.78. Its first fetch timed out after 30 s, and it simply fetched again.
+  - **Clear:** "Answer or Defer?" got skip 0.34; the agent looked at corrections on its
+    own first.
+- **Two problems for W2-5b:**
+  - 5,187 to 19,669 tokens per paper, against about 1,000 for the Week 1 judge, because
+    every call resends the whole conversation, including long tool results.
+  - 67 to 149 seconds per paper. The arXiv timeout explains 30 s of it. The rest is
+    probably waiting for Groq's per-minute token limit; that is not measured yet.
+- **Bug found in my own test run:** `judge_paper 1604.01685` printed "DUPLICATE of
+  1604.01685 (similarity 0.761)". The model had searched with a shortened text, so the
+  paper's own library entry scored 0.761, and for a same-id match the tool reused that
+  score; its result even said `"duplicate": false` inside the duplicate. A same-id match
+  now always reports similarity 1.0, and every duplicate says why (`same_arxiv_id` or
+  `near_copy`). Three tests pin it, one with that exact short search. The run also shows
+  that near-copy detection depends on the model passing the full title and abstract; in
+  W2-5b the loop will supply the fetched paper's text itself.

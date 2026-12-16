@@ -116,6 +116,18 @@ class ProviderRequestTests(TestCase):
         )
 
 
+class ToolChoiceTests(TestCase):
+    def test_required_auto_and_none_are_sent_as_words(self):
+        for choice in ('required', 'auto', 'none'):
+            with self.subTest(choice=choice):
+                chat, requests, _ = provider(GROQ, (200, completion()))
+                tool = {'name': 'f', 'description': 'd', 'parameters': {'type': 'object'}}
+
+                chat.chat([{'role': 'user', 'content': 'x'}], tools=[tool], tool_choice=choice)
+
+                self.assertEqual(json.loads(requests[0].content)['tool_choice'], choice)
+
+
 class ToolCallParsingTests(TestCase):
     def call(self, arguments):
         return {'id': 'c1', 'type': 'function', 'function': {'name': 'f', 'arguments': arguments}}

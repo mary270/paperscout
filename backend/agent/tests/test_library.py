@@ -149,7 +149,31 @@ class SearchLibraryToolTests(TestCase):
     def test_reports_the_same_id_even_with_different_text(self):
         result = run_tool(filled(GLIOMA, LANES), {'text': 'road lanes', 'arxiv_id': '2611.00001'})
 
-        self.assertEqual(result['duplicate']['arxiv_id'], '2611.00001')
+        duplicate = result['duplicate']
+        self.assertEqual(duplicate['arxiv_id'], '2611.00001')
+        self.assertEqual(duplicate['title'], GLIOMA[1])
+
+    def test_a_same_id_duplicate_reports_1_0_even_from_a_short_search_text(self):
+        # Seen live: the model searched with a shortened text, the paper's own entry scored
+        # 0.761, and the result said "duplicate": false inside the duplicate.
+        result = run_tool(filled(GLIOMA, LANES), {'text': 'Glioma', 'arxiv_id': '2611.00001'})
+
+        duplicate = result['duplicate']
+        self.assertEqual((duplicate['similarity'], duplicate['duplicate']), (1.0, True))
+        self.assertEqual(duplicate['why'], 'same_arxiv_id')
+
+    def test_a_near_copy_says_why(self):
+        result = run_tool(
+            filled(GLIOMA), {'text': document_text(*GLIOMA[1:]), 'arxiv_id': '2611.09999'}
+        )
+
+        self.assertEqual(result['duplicate']['why'], 'near_copy')
+
+    def test_get_one_saved_paper(self):
+        library = filled(GLIOMA)
+
+        self.assertEqual(library.get('2611.00001').title, GLIOMA[1])
+        self.assertIsNone(library.get('2611.09999'))
 
     def test_needs_text(self):
         for arguments in (None, {}, {'text': '  '}, {'text': 3}):
