@@ -1,5 +1,7 @@
 // Calls to the Django API. Paths start with /api, which Vite forwards to Django in
-// development (vite.config.js).
+// development (vite.config.js). In the read-only demo build they read a snapshot (demo.js).
+
+import { DEMO, demoFetch } from './demo.js'
 
 export const NOT_RUNNING =
   'Cannot reach the PaperScout API. Is the backend running (python manage.py runserver 8020)?'
@@ -11,6 +13,9 @@ async function readJson(response) {
 }
 
 async function send(url, options) {
+  if (DEMO) {
+    return demoFetch(url, options)
+  }
   try {
     return await fetch(url, options)
   } catch {

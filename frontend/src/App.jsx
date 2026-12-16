@@ -6,6 +6,7 @@ import AskResult from './components/AskResult.jsx'
 import PasteBox from './components/PasteBox.jsx'
 import ReadingList from './components/ReadingList.jsx'
 import TopicPanel from './components/TopicPanel.jsx'
+import { CODE_URL, DEMO, DEMO_NOTE } from './demo.js'
 
 function matchesFilter(paper, filter) {
   return filter === 'all' || paper.verdict?.decision === filter
@@ -135,6 +136,14 @@ export default function App() {
           <p className="mx-auto mt-5 max-w-xl text-lg text-muted">
             Paste a link and PaperScout judges the paper against your research topic.
           </p>
+          {DEMO && (
+            <p className="mx-auto mt-4 max-w-2xl rounded-lg bg-accent-soft px-4 py-3 text-sm text-ink">
+              {DEMO_NOTE}{' '}
+              <a href={CODE_URL} className="font-medium text-accent">
+                See the code
+              </a>
+            </p>
+          )}
         </div>
 
         <div className="mt-8">

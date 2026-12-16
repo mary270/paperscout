@@ -1,0 +1,10 @@
+# The read-only demo on Netlify: the React page only, reading a snapshot of my saved papers
+# (frontend/public/demo, see frontend/src/demo.js). The agent and Django run locally.
+[build]
+  base = "frontend"
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  VITE_DEMO = "true"
+  NODE_VERSION = "24"

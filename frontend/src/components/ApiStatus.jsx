@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import { getHealth } from '../api.js'
+import { DEMO } from '../demo.js'
 
 export default function ApiStatus() {
   const [state, setState] = useState({ kind: 'loading' })
@@ -30,7 +31,8 @@ export default function ApiStatus() {
   }
   return (
     <p className="inline-flex items-center gap-2 rounded-full bg-accent-soft px-3 py-1 text-sm text-accent">
-      <span aria-hidden="true" className="size-2 rounded-full bg-accent" /> API connected
+      <span aria-hidden="true" className="size-2 rounded-full bg-accent" />{' '}
+      {DEMO ? 'Read-only demo' : 'API connected'}
     </p>
   )
 }

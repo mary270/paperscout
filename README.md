@@ -11,6 +11,11 @@ PaperScout judges each paper by its meaning and gives a reason for every verdict
 Phase 3 project for the Arbisoft internship (web track). The proposal was approved on
 18 November 2026.
 
+**Read-only demo:** https://paperscout-demo.netlify.app shows my saved papers, verdicts,
+traces and paper-at-a-glance from a snapshot (`frontend/public/demo`). Judging new papers
+needs the agent and a Groq key, so it runs locally (see below). The demo is the React page
+built with `VITE_DEMO=true` (`netlify.toml`, `frontend/src/demo.js`).
+
 ## Status
 
 | Week | What | State |
