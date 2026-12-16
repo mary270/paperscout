@@ -22,6 +22,7 @@ export default function ReadingList({
   loading,
   error,
   highlightId,
+  onCorrected,
 }) {
   return (
     <section aria-labelledby="reading-list" className="mx-auto mt-16 w-full max-w-3xl">
@@ -64,7 +65,11 @@ export default function ReadingList({
           <ul className="mt-3 flex flex-col gap-4">
             {papers.map((paper) => (
               <li key={paper.id}>
-                <PaperCard paper={paper} highlight={paper.id === highlightId} />
+                <PaperCard
+                  paper={paper}
+                  highlight={paper.id === highlightId}
+                  onCorrected={onCorrected}
+                />
               </li>
             ))}
           </ul>

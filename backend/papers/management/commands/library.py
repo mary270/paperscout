@@ -3,6 +3,7 @@
     python manage.py library sync              add every saved paper, remove deleted ones
     python manage.py library search "text"     the most similar saved papers, with scores
     python manage.py library check 2611.13912  would this arXiv paper count as a duplicate?
+    python manage.py library corrections "text"  past corrections on similar papers
 
 The first use downloads the embedding model (about 80 MB).
 """
@@ -13,7 +14,7 @@ from agent import arxiv
 from agent.library import DUPLICATE_THRESHOLD, document_text
 from papers import services
 from papers.management.console import tolerate_unprintable_characters
-from papers.models import Paper
+from papers.models import Correction, Paper
 
 
 class Command(BaseCommand):
@@ -27,6 +28,8 @@ class Command(BaseCommand):
         search.add_argument('-n', type=int, default=5)
         check = actions.add_parser('check', help='Check one arXiv paper against the library.')
         check.add_argument('paper', help='An arXiv id or link')
+        corrections = actions.add_parser('corrections', help='Search past corrections.')
+        corrections.add_argument('text')
 
     def handle(self, *args, **options):
         tolerate_unprintable_characters()
@@ -53,6 +56,38 @@ class Command(BaseCommand):
                 f'{len(stale)} removed.'
             )
         )
+        self.sync_corrections()
+
+    def sync_corrections(self):
+        memory = services.make_corrections()
+        saved = {
+            str(c.id): c for c in Correction.objects.select_related('paper', 'verdict', 'corrected')
+        }
+        stale = memory.ids() - set(saved)
+        for correction_id in stale:
+            memory.remove(correction_id)
+        for correction in saved.values():
+            model_verdict = correction.paper.latest_model_verdict
+            services.remember_correction(
+                correction, model_said=model_verdict.decision if model_verdict else ''
+            )
+        self.stdout.write(
+            self.style.SUCCESS(
+                f'Corrections memory has {memory.count()} correction(s): '
+                f'{len(saved)} added or updated, {len(stale)} removed.'
+            )
+        )
+
+    def run_corrections(self, library, options):
+        matches = services.make_corrections().search(options['text'])
+        if not matches:
+            self.stdout.write('No corrections yet. Mark a verdict as wrong on the page first.')
+        for match in matches:
+            note = f'  "{match.note}"' if match.note else ''
+            self.stdout.write(
+                f'  {match.similarity:.3f}  {match.arxiv_id:<12} model {match.model_said:<4} '
+                f'-> you {match.user_said:<4}  {match.title[:55]}{note}'
+            )
 
     def run_search(self, library, options):
         matches = library.search(options['text'], n_results=options['n'])

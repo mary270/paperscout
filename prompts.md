@@ -294,3 +294,41 @@ near-copy of a saved paper stopping before it is judged.
   collection (`FreshLibrary`), and tests cannot see each other's papers.
 - Live: `library sync` added my 4 saved papers. Searching "glioma segmentation in brain
   MRI" ranked the brain tumour papers first and Cityscapes last (0.048).
+
+## Week 2, W2-3: corrections (21 November 2026)
+
+**Prompt:** "Start W2-3": "Wrong? Mark as keep/skip" with an optional note on each card,
+saved and embedded, with the `find_similar_corrections` tool.
+
+**What came back:**
+
+- `Correction` model, and a `source` on `Verdict` (model or user). A correction adds a user
+  verdict (score 1.0 for keep, 0.0 for skip, the note as its reason), so the latest
+  verdict is always the one that counts and nothing is overwritten.
+- `POST /api/v1/papers/<id>/correct/`. It refuses the same decision, an unknown decision, a
+  note over 500 characters and a paper without a verdict. The paper's response now
+  includes `model_verdict` when the user corrected it.
+- `agent/corrections.py`: the corrections memory (a second ChromaDB collection) and the
+  `find_similar_corrections` tool. Corrections on the paper being judged are left out.
+- The library's stored decision is updated too, so `compare_with_saved` (W2-4) sees the
+  corrected decision.
+- `library sync` rebuilds the corrections memory; `library corrections "<text>"` searches it.
+- The card: a correction button and note, "Corrected by you", and what the model said.
+- 27 new backend tests (209 in total), 6 new frontend tests (27 in total), and a
+  correction step in the Playwright test.
+
+**What I changed or checked:**
+
+- **The "likely applies" line is a hint, not a rule.** With the real model on the 137
+  candidates, the nearest paper in the same group had a median similarity of 0.652, and
+  the nearest paper in a different group 0.617: the medical-imaging groups overlap. Only
+  unrelated fields separate cleanly (street scenes against tumour papers: at most 0.557).
+  Two "brain MRI" papers, one on k-space sampling and one on uncertainty, scored only
+  0.372. So no single value means "similar work". The tool keeps 0.6 as a hint and tells
+  the model to read each correction's title and note. Whether corrections help is what
+  the Week 3 before-and-after eval measures.
+- The Playwright check for "Corrected by you" first matched two elements: the badge and
+  the end of "...then corrected by you". As with the topic label, Playwright matches text
+  by substring, so the check asks for the exact text.
+- Shell heredocs mangled the quoting in two patch scripts, so patches are now written to
+  files and run from there.

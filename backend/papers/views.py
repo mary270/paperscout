@@ -8,7 +8,12 @@ from agent.judge import FETCH_FAILED, INVALID_VERDICT, MODEL_UNAVAILABLE, JudgeE
 
 from . import services
 from .models import Paper, Topic, Verdict
-from .serializers import PaperSerializer, PasteSerializer, TopicSerializer
+from .serializers import (
+    CorrectionSerializer,
+    PaperSerializer,
+    PasteSerializer,
+    TopicSerializer,
+)
 
 # How each judge failure reaches the browser. A paper that cannot be fetched is the
 # user's to fix (400); the model being down or giving no valid verdict is ours (503/502).
@@ -108,3 +113,24 @@ class PaperList(generics.ListAPIView):
 class PaperDetail(generics.RetrieveAPIView):
     queryset = Paper.objects.prefetch_related('verdicts')
     serializer_class = PaperSerializer
+
+
+@api_view(['POST'])
+def correct(request, pk):
+    """POST {"decision": "keep" | "skip", "note": "..."}: the user says the verdict was
+    wrong. Adds a user verdict and remembers the correction for similar papers."""
+    paper = Paper.objects.prefetch_related('verdicts').filter(pk=pk).first()
+    if paper is None:
+        return error('No saved paper has this id.', 'not_found', status.HTTP_404_NOT_FOUND)
+    form = CorrectionSerializer(data=request.data)
+    if not form.is_valid():
+        messages = next(iter(form.errors.values()))
+        return error(str(messages[0]), 'invalid_correction', status.HTTP_400_BAD_REQUEST)
+    try:
+        services.correct_paper(
+            paper, form.validated_data['decision'], form.validated_data.get('note', '')
+        )
+    except services.CorrectionRefused as refused:
+        return error(str(refused), 'invalid_correction', status.HTTP_400_BAD_REQUEST)
+    paper = Paper.objects.prefetch_related('verdicts').get(pk=pk)
+    return Response(PaperSerializer(paper).data, status=status.HTTP_201_CREATED)

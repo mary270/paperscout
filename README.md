@@ -16,7 +16,7 @@ Phase 3 project for the Arbisoft internship (web track). The proposal was approv
 | Week | What | State |
 | --- | --- | --- |
 | 1 | Scaffold, model interface (Groq and Ollama), paste a link and get a verdict | Done: paste to verdict end to end, with a Playwright test. Eval candidates collected; labelling in progress |
-| 2 | Memory, corrections, the unclear path, retry and fallback, trace view | In progress: topic in memory and the ChromaDB library done |
+| 2 | Memory, corrections, the unclear path, retry and fallback, trace view | In progress: topic in memory, the ChromaDB library and corrections done |
 | 3 | Supervisor, digest, MCP server, eval on both models, deployment | Not started |
 | Final | Code freeze, README, presentation, demo video | Not started |
 
@@ -137,6 +137,30 @@ uv run python manage.py library check 2611.24440      # would this paper be a du
 
 `search_library` is the tool the agent loop (W2-5) will call.
 
+### Corrections
+
+Each card has **Wrong? Mark as keep / skip**, with an optional note saying why. A
+correction is saved as a new verdict from the user, so the reading list and its filters
+show the corrected decision, and the card shows what the model said. The model's verdict
+is kept, and correcting back adds another correction.
+
+Every correction also goes into a second ChromaDB collection, embedded from the paper's
+title and abstract, with what the model said, what the user said and the note. The
+`find_similar_corrections` tool (`backend/agent/corrections.py`) finds the corrections on
+the papers most similar to a new one. The model is never retrained: similar corrections
+are shown to it as examples.
+
+Each result has a similarity and a `likely_applies` hint (0.6 or more). It is only a hint.
+With the real model on the 137 eval candidates, papers in unrelated fields stayed below
+about 0.56, but medical-imaging papers of different kinds reached 0.6 to 0.7 with each
+other. So the tool tells the model to read each correction's title and note rather than
+trust the number. The Week 3 eval measures whether corrections help.
+
+```bash
+cd backend
+uv run python manage.py library corrections "stroke lesion segmentation"
+```
+
 - **The verdict** (`agent/verdict.py`) is a Pydantic model: `decision` (keep or skip),
   `score` (0 to 1) and `reason` (20 to 600 characters). The decision must agree with the
   score: keep means a score of 0.5 or more. The `give_verdict` tool schema is generated
@@ -246,6 +270,7 @@ and a held-out set (30 papers, 12 relevant). How to label and split:
 | Method | Path | What it does |
 | --- | --- | --- |
 | GET | `/api/v1/topic/` | The current topic: `{"text", "updated_at", "is_default"}` |
+| POST | `/api/v1/papers/<id>/correct/` | `{"decision": "keep" or "skip", "note": "..."}`: correct the verdict (201 with the paper, its new verdict and the model's) |
 | PUT | `/api/v1/topic/` | `{"text": "..."}` (20 to 1000 characters): replace the topic |
 | GET | `/api/v1/health/` | `{"status": "ok", "database": "ok"}`, or 503 when the database cannot be reached |
 | POST | `/api/v1/papers/` | Body `{"paper": "<arXiv id or link>"}`. Judges the paper and saves it: 201 with the paper and its verdict. A paper already saved comes back as it is (200, `"already_saved": true`) with no model call. |

@@ -84,6 +84,23 @@ export default function App() {
     })
   }
 
+  // A corrected paper may no longer match the filter (a keep corrected to skip, while
+  // showing keeps only); then it leaves the list.
+  function handleCorrected(paper) {
+    setHighlightId(paper.id)
+    setNotice(null)
+    setList((current) => {
+      if (matchesFilter(paper, filter)) {
+        return { ...current, papers: current.papers.map((p) => (p.id === paper.id ? paper : p)) }
+      }
+      return {
+        ...current,
+        papers: current.papers.filter((p) => p.id !== paper.id),
+        count: current.count - 1,
+      }
+    })
+  }
+
   return (
     <div className="min-h-screen">
       <header className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-6 sm:px-8">
@@ -132,6 +149,7 @@ export default function App() {
           loading={loading}
           error={error}
           highlightId={highlightId}
+          onCorrected={handleCorrected}
         />
       </main>
     </div>

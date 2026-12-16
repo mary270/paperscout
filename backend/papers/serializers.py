@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Paper, Topic, Verdict
+from .models import Correction, Paper, Topic, Verdict
 
 
 class VerdictSerializer(serializers.ModelSerializer):
@@ -8,6 +8,7 @@ class VerdictSerializer(serializers.ModelSerializer):
         model = Verdict
         fields = [
             'id',
+            'source',
             'decision',
             'score',
             'reason',
@@ -40,10 +41,22 @@ class PaperSerializer(serializers.ModelSerializer):
             'pdf_url',
             'created_at',
             'verdict',
+            'model_verdict',
         ]
+
+    model_verdict = serializers.SerializerMethodField()
 
     def get_verdict(self, paper):
         verdict = paper.latest_verdict
+        return VerdictSerializer(verdict).data if verdict else None
+
+    def get_model_verdict(self, paper):
+        """The model's own verdict, shown next to a correction. None when the latest
+        verdict is the model's (nothing was corrected)."""
+        latest = paper.latest_verdict
+        if latest is None or latest.source == Verdict.MODEL:
+            return None
+        verdict = paper.latest_model_verdict
         return VerdictSerializer(verdict).data if verdict else None
 
 
@@ -71,5 +84,21 @@ class PasteSerializer(serializers.Serializer):
         error_messages={
             'blank': 'Paste an arXiv link or id, for example 2401.12345.',
             'required': 'Paste an arXiv link or id, for example 2401.12345.',
+        },
+    )
+
+
+class CorrectionSerializer(serializers.Serializer):
+    decision = serializers.ChoiceField(
+        choices=[Verdict.KEEP, Verdict.SKIP],
+        error_messages={'invalid_choice': 'The decision must be keep or skip.'},
+    )
+    note = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        max_length=Correction.NOTE_MAX_LENGTH,
+        trim_whitespace=True,
+        error_messages={
+            'max_length': f'Keep the note under {Correction.NOTE_MAX_LENGTH} characters.'
         },
     )

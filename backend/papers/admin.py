@@ -1,12 +1,21 @@
 from django.contrib import admin
 
-from .models import Paper, Topic, Verdict
+from .models import Correction, Paper, Topic, Verdict
 
 
 class VerdictInline(admin.TabularInline):
     model = Verdict
     extra = 0
-    fields = ['decision', 'score', 'reason', 'provider', 'model', 'attempts', 'created_at']
+    fields = [
+        'source',
+        'decision',
+        'score',
+        'reason',
+        'provider',
+        'model',
+        'attempts',
+        'created_at',
+    ]
     readonly_fields = fields
 
 
@@ -26,3 +35,8 @@ class PaperAdmin(admin.ModelAdmin):
 class VerdictAdmin(admin.ModelAdmin):
     list_display = ['paper', 'decision', 'score', 'provider', 'created_at']
     list_filter = ['decision', 'provider']
+
+
+@admin.register(Correction)
+class CorrectionAdmin(admin.ModelAdmin):
+    list_display = ['paper', 'corrected', 'verdict', 'note', 'created_at']
