@@ -4,6 +4,7 @@
     python manage.py library search "text"     the most similar saved papers, with scores
     python manage.py library check 2611.13912  would this arXiv paper count as a duplicate?
     python manage.py library corrections "text"  past corrections on similar papers
+    python manage.py library compare 2611.11793    a paper against the kept and skipped ones
 
 The first use downloads the embedding model (about 80 MB).
 """
@@ -11,6 +12,7 @@ The first use downloads the embedding model (about 80 MB).
 from django.core.management.base import BaseCommand, CommandError
 
 from agent import arxiv
+from agent import compare as compare_tool
 from agent.library import DUPLICATE_THRESHOLD, document_text
 from papers import services
 from papers.management.console import tolerate_unprintable_characters
@@ -30,6 +32,8 @@ class Command(BaseCommand):
         check.add_argument('paper', help='An arXiv id or link')
         corrections = actions.add_parser('corrections', help='Search past corrections.')
         corrections.add_argument('text')
+        compare = actions.add_parser('compare', help='Compare a paper with saved ones.')
+        compare.add_argument('paper', help='An arXiv id or link')
 
     def handle(self, *args, **options):
         tolerate_unprintable_characters()
@@ -49,6 +53,7 @@ class Command(BaseCommand):
                 title=paper.title,
                 abstract=paper.abstract,
                 decision=verdict.decision if verdict else '',
+                reason=verdict.reason if verdict else '',
             )
         self.stdout.write(
             self.style.SUCCESS(
@@ -77,6 +82,29 @@ class Command(BaseCommand):
                 f'{len(saved)} added or updated, {len(stale)} removed.'
             )
         )
+
+    def run_compare(self, library, options):
+        fetched = arxiv.run_tool(services.make_arxiv_client(), {'paper': options['paper']})
+        if not fetched['ok']:
+            raise CommandError(fetched['error'])
+        paper = fetched['paper']
+        result = compare_tool.run_tool(
+            library,
+            {
+                'text': document_text(paper['title'], paper['abstract']),
+                'arxiv_id': paper['arxiv_id'],
+            },
+        )
+        if not result['ok']:
+            raise CommandError(result['error'])
+        self.stdout.write(f'{paper["arxiv_id"]}: {paper["title"]}')
+        self.stdout.write(f'Closest kept papers ({result["kept_total"]} kept in total):')
+        for found in result['kept']:
+            self.stdout.write(f'  {found["similarity"]:.3f}  {found["title"][:70]}')
+            self.stdout.write(f'         why kept: {found["reason"][:110]}')
+        self.stdout.write('Closest skipped papers:')
+        for found in result['skipped']:
+            self.stdout.write(f'  {found["similarity"]:.3f}  {found["title"][:70]}')
 
     def run_corrections(self, library, options):
         matches = services.make_corrections().search(options['text'])

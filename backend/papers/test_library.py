@@ -188,3 +188,54 @@ class LibraryCommandTests(FreshLibrary, TestCase):
             ManagementUtility(['manage.py', 'library', 'search', 'glioma']).execute()
 
         self.assertIn('library sync', out.getvalue())
+
+
+class ReasonsInTheLibraryTests(FreshLibrary, TestCase):
+    """The library keeps the reason for each paper's latest verdict, for compare_with_saved."""
+
+    def test_judging_stores_the_models_reason(self):
+        model = FakeModel(answer(GOOD))
+        with (
+            mock.patch.object(services, 'make_model', return_value=model),
+            mock.patch.object(services, 'make_arxiv_client', return_value=FakeArxiv()),
+        ):
+            self.client.post(
+                reverse('papers:paper-list'),
+                {'paper': '2410.01234'},
+                content_type='application/json',
+            )
+
+        self.assertEqual(self.library.search(PAPER.title)[0].reason, GOOD['reason'])
+
+    def test_a_correction_stores_the_users_note_as_the_reason(self):
+        paper = make_paper('2410.00001', title='Stroke lesion segmentation', decision='keep')
+
+        services.correct_paper(Paper.objects.get(pk=paper.pk), 'skip', 'Stroke, not tumours.')
+
+        match = self.library.search('Stroke lesion segmentation')[0]
+        self.assertEqual((match.decision, match.reason), ('skip', 'Stroke, not tumours.'))
+
+    def test_sync_stores_reasons(self):
+        make_paper('2410.00001', title='Glioma segmentation')
+        out = io.StringIO()
+
+        call_command('library', 'sync', stdout=out)
+
+        self.assertEqual(
+            self.library.search('Glioma segmentation')[0].reason, 'A reason that is long enough.'
+        )
+
+    def test_compare_command(self):
+        make_paper('2410.00001', title=PAPER.title, decision='keep')
+        make_paper('2410.00002', title='Lane detection at night', decision='skip', score=0.1)
+        call_command('library', 'sync', stdout=io.StringIO())
+        out = io.StringIO()
+
+        with mock.patch.object(services, 'make_arxiv_client', return_value=FakeArxiv()):
+            call_command('library', 'compare', '2410.01234', stdout=out)
+
+        text = out.getvalue()
+        self.assertIn('Closest kept papers (1 kept in total):', text)
+        self.assertIn('why kept: A reason that is long enough.', text)
+        self.assertIn('Closest skipped papers:', text)
+        self.assertIn('Lane detection at night', text)
