@@ -15,7 +15,7 @@ Phase 3 project for the Arbisoft internship (web track). The proposal was approv
 
 | Week | What | State |
 | --- | --- | --- |
-| 1 | Scaffold, model interface (Groq and Ollama), paste a link and get a verdict | In progress: scaffold and model interface done |
+| 1 | Scaffold, model interface (Groq and Ollama), paste a link and get a verdict | In progress: scaffold, model interface and `fetch_arxiv` done |
 | 2 | Memory, corrections, the unclear path, retry and fallback, trace view | Not started |
 | 3 | Supervisor, digest, MCP server, eval on both models, deployment | Not started |
 | Final | Code freeze, README, presentation, demo video | Not started |
@@ -67,6 +67,29 @@ Check both providers with real requests (uses a few Groq tokens):
 ```bash
 cd backend
 uv run python manage.py check_models --failover
+```
+
+### The fetch_arxiv tool
+
+`backend/agent/arxiv.py` gets one paper's title, authors, categories and abstract from the
+public arXiv API. It needs no key.
+
+- **Input:** whatever the user pastes: `2401.12345`, `2401.12345v2`, `arXiv:2401.12345`,
+  old ids such as `hep-th/9901001`, or an arxiv.org `/abs/`, `/pdf/` or `/html/` link.
+  Anything else is refused before arXiv is called.
+- **Polite to arXiv:** at most one request every 3 seconds across the whole process, as
+  arXiv's API terms ask. A busy reply (429 or 5xx) is retried twice.
+- **Cache:** one JSON file per paper in `backend/.cache/arxiv/` (not committed). A specific
+  version is cached for good; "the latest version" is refreshed after a week. A paper
+  that was not found is not cached.
+- **For the agent:** `TOOL` is the definition the judge will see, and `run_tool` never
+  raises: errors go back to the model as `{"ok": false, "kind": ..., "error": ...}`.
+
+Try it on a real paper:
+
+```bash
+cd backend
+uv run python manage.py fetch_paper https://arxiv.org/abs/1505.04597
 ```
 
 ### Decisions from the proposal review
@@ -130,7 +153,8 @@ npm run lint
 ## Repository layout
 
 ```
-backend/    Django project (config/), the papers app, and llm/ (the model interface)
+backend/    Django project (config/), the papers app, llm/ (the model interface)
+            and agent/ (the tools: fetch_arxiv so far)
 frontend/   React + Vite + Tailwind
 prompts.md  Significant prompts, what came back, and what I changed
 ```

@@ -73,3 +73,33 @@ able to stand in for the other.
     tumor segmentation", which is a clear keep. One example proves nothing, but it is an
     early sign that the 3b model may be much weaker than Groq's 120b model. The Week 3
     side-by-side eval will measure it.
+
+## Week 1, step 3: fetch_arxiv (19 November 2026)
+
+**Prompt:** "Start step 3": the `fetch_arxiv` tool, with caching and a pause between
+requests, tested against a mocked arXiv response.
+
+**What came back:** `backend/agent/` (Django-free, like `llm/`):
+
+- `arxiv_ids.py`: turns a pasted id or link into an arXiv id, including old-style ids,
+  versions and `/abs/`, `/pdf/` and `/html/` links. Anything else is refused with a
+  message saying what to paste.
+- `arxiv.py`: the client, a process-wide 3-second throttle, a JSON file cache, the tool
+  definition the judge will see, and `run_tool`, which returns errors as data.
+- `python manage.py fetch_paper <id or link>`: a live check.
+- 36 new tests (75 backend tests in total).
+
+**What I changed or checked:**
+
+- Before writing the parser, I called the real API three times to see the actual shapes: a
+  real paper, an id that does not exist (an empty feed with 0 results), and a malformed id
+  (an entry titled "Error" whose id contains `/api/errors`). The test replies copy those
+  shapes, with a made-up paper.
+- The first draft of the test file had a syntax error and a confusing test for a missing
+  title. Both were rewritten before running.
+- A paper that is not found is not cached, so a paper posted later can still be fetched.
+- Live check: U-Net (1505.04597) came from arXiv in 1.1 s, then from the cache in 0.0 s.
+  2401.99999 gave "arXiv has no paper with id 2401.99999", and "glioma segmentation" was
+  refused before any request.
+- The "…" at the end of a cut-off abstract showed as `�` in the Windows console, so the
+  command prints "..." instead.
