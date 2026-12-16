@@ -122,3 +122,9 @@ DEFAULT_RESEARCH_TOPIC = (
     'explainability methods such as Grad-CAM used to help label brain tumor datasets.'
 )
 RESEARCH_TOPIC = env('RESEARCH_TOPIC', DEFAULT_RESEARCH_TOPIC)
+
+# End-to-end tests only: judge with the fixed stand-ins in papers/e2e.py instead of arXiv and
+# a real model. Refused outside debug mode, so a real deployment can never use them.
+E2E_FAKES = env('PAPERSCOUT_E2E', 'false').lower() == 'true'
+if E2E_FAKES and not DEBUG:
+    raise ImproperlyConfigured('PAPERSCOUT_E2E=true is only allowed with DJANGO_DEBUG=true.')

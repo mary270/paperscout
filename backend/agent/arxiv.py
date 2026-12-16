@@ -115,21 +115,15 @@ def clean(text):
     return re.sub(r'\s+', ' ', text or '').strip()
 
 
-def parse_feed(xml_text, requested):
+def read_root(xml_text):
     try:
-        root = ET.fromstring(xml_text)
+        return ET.fromstring(xml_text)
     except ET.ParseError as error:
         raise ArxivError(BAD_RESPONSE, 'arXiv sent a reply that is not valid XML.') from error
 
-    entries = root.findall(f'{ATOM}entry')
-    if not entries:
-        raise ArxivError(NOT_FOUND, f'arXiv has no paper with id {requested}.')
-    entry = entries[0]
-    entry_id = entry.findtext(f'{ATOM}id', '')
-    if '/api/errors' in entry_id:
-        detail = clean(entry.findtext(f'{ATOM}summary', ''))
-        raise ArxivError(INVALID_ID, f'arXiv refused the id {requested}: {detail}.')
 
+def entry_to_paper(entry):
+    entry_id = entry.findtext(f'{ATOM}id', '')
     match = re.search(r'/abs/(.+?)v(\d+)$', entry_id)
     title = clean(entry.findtext(f'{ATOM}title', ''))
     if not match or not title:
@@ -153,6 +147,31 @@ def parse_feed(xml_text, requested):
         pdf_url=links.get('pdf') or f'https://arxiv.org/pdf/{match.group(1)}',
         comment=clean(entry.findtext(f'{ARXIV}comment', '')),
     )
+
+
+def refused(entry):
+    """arXiv's error message when this entry is an error report, otherwise None."""
+    if '/api/errors' in entry.findtext(f'{ATOM}id', ''):
+        return clean(entry.findtext(f'{ATOM}summary', ''))
+    return None
+
+
+def parse_feed(xml_text, requested):
+    """The one paper in a reply to an id lookup."""
+    entries = read_root(xml_text).findall(f'{ATOM}entry')
+    if not entries:
+        raise ArxivError(NOT_FOUND, f'arXiv has no paper with id {requested}.')
+    if (detail := refused(entries[0])) is not None:
+        raise ArxivError(INVALID_ID, f'arXiv refused the id {requested}: {detail}.')
+    return entry_to_paper(entries[0])
+
+
+def parse_search(xml_text):
+    """Every paper in a reply to a search. An empty list when nothing matched."""
+    entries = read_root(xml_text).findall(f'{ATOM}entry')
+    if entries and (detail := refused(entries[0])) is not None:
+        raise ArxivError(BAD_RESPONSE, f'arXiv refused the search: {detail}.')
+    return [entry_to_paper(entry) for entry in entries]
 
 
 class ArxivClient:
@@ -184,11 +203,25 @@ class ArxivClient:
             self.cache.set(key, paper.to_dict())
         return paper
 
+    def search(self, query, max_results=50, sort_by='submittedDate'):
+        """Papers matching an arXiv search query, newest first. Not cached: a search is
+        asked for its new results. https://info.arxiv.org/help/api/user-manual.html"""
+        params = {
+            'search_query': query,
+            'max_results': max_results,
+            'sortBy': sort_by,
+            'sortOrder': 'descending',
+        }
+        return parse_search(self.request_params(params))
+
     def request(self, key):
+        return self.request_params({'id_list': key, 'max_results': 1})
+
+    def request_params(self, params):
         for attempt in range(MAX_RETRIES + 1):
             self.throttle.wait()
             try:
-                response = self.http.get(API_URL, params={'id_list': key, 'max_results': 1})
+                response = self.http.get(API_URL, params=params)
             except httpx.TimeoutException as error:
                 raise ArxivError(
                     TIMEOUT, f'arXiv did not answer within {TIMEOUT_SECONDS} seconds.'

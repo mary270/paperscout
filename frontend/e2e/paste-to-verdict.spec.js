@@ -1,0 +1,70 @@
+// Paste to verdict, in a real browser, against the real Django API. arXiv and the model
+// are the fixed stand-ins in backend/papers/e2e.py (see playwright.config.js):
+//   2611.00001  a glioma segmentation paper  -> keep 0.91
+//   2611.00002  a lane detection paper       -> skip 0.04
+//   anything else                            -> "arXiv has no paper with id ..."
+import { expect, test } from '@playwright/test'
+
+test('paste links, get verdicts, filter the reading list', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByText('API connected')).toBeVisible()
+  await expect(page.getByText(/Paste an arXiv link above/)).toBeVisible()
+
+  const box = page.getByLabel('arXiv link or id')
+  const judge = page.getByRole('button', { name: 'Judge paper' })
+  const cards = page.getByRole('article')
+
+  // A relevant paper is kept, with its reason and the model that judged it.
+  await box.fill('https://arxiv.org/abs/2611.00001')
+  await judge.click()
+  await expect(cards).toHaveCount(1)
+  const kept = cards.first()
+  await expect(kept.getByText('Keep', { exact: true })).toBeVisible()
+  await expect(kept.getByText('0.91')).toBeVisible()
+  await expect(
+    kept.getByRole('link', { name: 'Glioma Segmentation in Multi-Sequence MRI with a Small U-Net' }),
+  ).toHaveAttribute('href', 'https://arxiv.org/abs/2611.00001v1')
+  await expect(kept.getByText(/Brain tumor \(glioma\) segmentation/)).toBeVisible()
+  await expect(kept.getByText(/Judged by e2e \(fake-model\)/)).toBeVisible()
+  await expect(box).toHaveValue('')
+
+  // An off-topic paper is skipped and goes to the top of the list.
+  await box.fill('2611.00002')
+  await judge.click()
+  await expect(cards).toHaveCount(2)
+  await expect(cards.first().getByText('Skip', { exact: true })).toBeVisible()
+  await expect(cards.first()).toContainText('Lane Detection for Self-Driving Cars at Night')
+  await expect(page.getByText('2 papers')).toBeVisible()
+
+  // The same paper again, in another form, is not judged or added twice.
+  await box.fill('arXiv:2611.00001v1')
+  await judge.click()
+  await expect(page.getByText(/Already in your reading list/)).toBeVisible()
+  await expect(cards).toHaveCount(2)
+
+  // Errors keep the text so it can be fixed.
+  await box.fill('glioma segmentation')
+  await judge.click()
+  await expect(page.getByRole('alert')).toContainText('is not an arXiv id or link')
+  await expect(box).toHaveValue('glioma segmentation')
+
+  await box.fill('2611.99999')
+  await judge.click()
+  await expect(page.getByRole('alert')).toContainText('arXiv has no paper with id 2611.99999')
+  await expect(cards).toHaveCount(2)
+
+  // The filters ask the API for keep or skip only.
+  await page.getByRole('button', { name: 'Keep', exact: true }).click()
+  await expect(cards).toHaveCount(1)
+  await expect(cards.first()).toContainText('Glioma Segmentation')
+  await page.getByRole('button', { name: 'Skip', exact: true }).click()
+  await expect(cards).toHaveCount(1)
+  await expect(cards.first()).toContainText('Lane Detection')
+  await page.getByRole('button', { name: 'All', exact: true }).click()
+  await expect(cards).toHaveCount(2)
+
+  // Saved: a reload shows the same list, newest first.
+  await page.reload()
+  await expect(cards).toHaveCount(2)
+  await expect(cards.first()).toContainText('Lane Detection')
+})

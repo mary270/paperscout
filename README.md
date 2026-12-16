@@ -15,7 +15,7 @@ Phase 3 project for the Arbisoft internship (web track). The proposal was approv
 
 | Week | What | State |
 | --- | --- | --- |
-| 1 | Scaffold, model interface (Groq and Ollama), paste a link and get a verdict | In progress: paste a link and get a verdict works end to end; Playwright test and eval sheet left |
+| 1 | Scaffold, model interface (Groq and Ollama), paste a link and get a verdict | Done: paste to verdict end to end, with a Playwright test. Eval candidates collected; labelling in progress |
 | 2 | Memory, corrections, the unclear path, retry and fallback, trace view | Not started |
 | 3 | Supervisor, digest, MCP server, eval on both models, deployment | Not started |
 | Final | Code freeze, README, presentation, demo video | Not started |
@@ -185,7 +185,23 @@ uv run ruff check .
 cd frontend
 npm test
 npm run lint
+npm run test:e2e
 ```
+
+`npm run test:e2e` is the Playwright test: a real browser pastes links on the page and
+checks the verdicts, the "already in your reading list" message, the errors, the filters
+and a reload. Playwright starts its own backend (port 8021, a fresh SQLite file in the
+temp folder) and frontend (port 5177), so it never touches the dev servers or
+`db.sqlite3`. The backend runs with `PAPERSCOUT_E2E=true`, which judges with the fixed
+stand-ins in `backend/papers/e2e.py` instead of arXiv and Groq: the same answer every
+time, no tokens. Settings refuse that flag unless `DJANGO_DEBUG=true`.
+
+## Eval
+
+`eval/` holds the hand-labelled eval: 137 candidate papers from arXiv (September to
+November 2026), labelled by me, then split into a correction set (20 papers, 8 relevant)
+and a held-out set (30 papers, 12 relevant). How to label and split:
+[eval/README.md](eval/README.md).
 
 ## API
 
@@ -214,6 +230,7 @@ for one user.
 ```
 backend/    Django project (config/), the papers app, llm/ (the model interface)
             and agent/ (fetch_arxiv, the verdict and the judge)
-frontend/   React + Vite + Tailwind
+frontend/   React + Vite + Tailwind; e2e/ holds the Playwright test
+eval/       Eval candidates, labels and the split
 prompts.md  Significant prompts, what came back, and what I changed
 ```
