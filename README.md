@@ -423,23 +423,29 @@ time, no tokens. Settings refuse that flag unless `DJANGO_DEBUG=true`.
 ## Eval
 
 `eval/` holds the hand-labelled eval: 137 candidate papers from arXiv (September to
-November 2026); I labelled 49 (22 relevant), split into a correction set (20 papers, 9
-relevant) and a held-out set (29 papers, 13 relevant). `manage.py run_eval` judges the
-correction set (recording a correction wherever the agent disagrees with my label), then
-the held-out set with an empty memory and again with those corrections.
+November 2026); I labelled 49 of them by hand. `manage.py run_eval` judges a correction
+set (recording a correction wherever the agent disagrees with my label), then a held-out
+set with an empty memory and again with those corrections.
 
-Groq's free tier only allowed a **pilot** before the deadline: 10 correction papers
-(4 corrections) and 10 held-out papers (5 relevant), on `openai/gpt-oss-120b`.
+Groq's free tier only allowed a **pilot** before the deadline: 10 correction papers and 10
+held-out papers (5 relevant), on `openai/gpt-oss-120b`. I ran it twice:
 
 | Held-out set | Precision | Recall | F1 | Accuracy |
 | --- | --- | --- | --- | --- |
-| Before corrections | 0.67 | 0.50 | 0.57 | 6 of 9 (1 run failed) |
-| After corrections | 0.33 | 0.20 | 0.25 | 4 of 10 |
+| Run 1 (broad labels), before | 0.67 | 0.50 | 0.57 | 6 of 9 (1 run failed) |
+| Run 1 (broad labels), after | 0.33 | 0.20 | 0.25 | 4 of 10 |
+| Run 2 (strict labels), before | 0.71 | 1.00 | 0.83 | 8 of 10 |
+| Run 2 (strict labels), after | 0.83 | 1.00 | 0.91 | 9 of 10 |
 
-The corrections did not help in this pilot. Only two decisions changed, both to wrong,
-which is within the run-to-run noise I had seen on borderline papers. The agent's reasons
-also showed that my labels were broader than my topic text (I said yes to prostate MRI
-and chest X-ray Grad-CAM papers). Details, how to run it, and next steps:
+- **Run 1:** the corrections did not help. Only two decisions changed, both to wrong. The
+  agent's reasons showed why: my labels were broader than my topic text (I had said yes
+  to prostate MRI and chest X-ray Grad-CAM papers).
+- **Run 2:** I made the labels strict (yes only for brain tumour detection or
+  segmentation in MRI), changed 13 labels with a note on each, and ran it again. One
+  decision changed, from a wrong keep to a right skip.
+
+With ten papers and one run each, one paper is the whole difference, so I claim only
+that it moved the right way. Details, and how to run it:
 [eval/README.md](eval/README.md).
 
 ## API

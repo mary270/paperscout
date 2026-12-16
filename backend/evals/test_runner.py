@@ -165,16 +165,38 @@ class RunnerTests(TestCase):
 
 
 class PilotTests(TestCase):
-    def test_first_correction_papers_and_a_balanced_held_out_set(self):
-        papers = [EvalPaper(f'c{n}', 'correction', n % 2 == 0, '', '') for n in range(5)] + [
-            EvalPaper('y1', 'held_out', True, '', ''),
-            EvalPaper('n1', 'held_out', False, '', ''),
-            EvalPaper('y2', 'held_out', True, '', ''),
-            EvalPaper('y3', 'held_out', True, '', ''),
-            EvalPaper('n2', 'held_out', False, '', ''),
-            EvalPaper('n3', 'held_out', False, '', ''),
+    PAPERS = [
+        EvalPaper('cy1', 'correction', True, '', ''),
+        EvalPaper('cn1', 'correction', False, '', ''),
+        EvalPaper('cn2', 'correction', False, '', ''),
+        EvalPaper('cn3', 'correction', False, '', ''),
+        EvalPaper('cn4', 'correction', False, '', ''),
+        EvalPaper('y1', 'held_out', True, '', ''),
+        EvalPaper('n1', 'held_out', False, '', ''),
+        EvalPaper('y2', 'held_out', True, '', ''),
+        EvalPaper('y3', 'held_out', True, '', ''),
+        EvalPaper('n2', 'held_out', False, '', ''),
+        EvalPaper('n3', 'held_out', False, '', ''),
+    ]
+
+    def chosen(self, **sizes):
+        return [p.arxiv_id for p in pilot(self.PAPERS, **sizes)]
+
+    def test_balanced_correction_set_and_held_out_set(self):
+        self.assertEqual(
+            self.chosen(correction_size=4, held_out_per_label=2),
+            ['cy1', 'cn1', 'cn2', 'cn3', 'y1', 'y2', 'n1', 'n2'],
+        )
+
+    def test_fills_with_the_other_label_when_one_runs_short(self):
+        # Only one relevant correction paper: the rest of the 4 are not relevant.
+        self.assertEqual(
+            self.chosen(correction_size=4, held_out_per_label=1)[:4], ['cy1', 'cn1', 'cn2', 'cn3']
+        )
+
+    def test_takes_up_to_half_relevant(self):
+        papers = [EvalPaper(f'y{n}', 'correction', True, '', '') for n in range(5)] + [
+            EvalPaper(f'n{n}', 'correction', False, '', '') for n in range(5)
         ]
-
-        chosen = [p.arxiv_id for p in pilot(papers, correction_size=3, held_out_per_label=2)]
-
-        self.assertEqual(chosen, ['c0', 'c1', 'c2', 'y1', 'y2', 'n1', 'n2'])
+        chosen = [p.arxiv_id for p in pilot(papers, correction_size=4, held_out_per_label=0)]
+        self.assertEqual(chosen, ['y0', 'y1', 'n0', 'n1'])

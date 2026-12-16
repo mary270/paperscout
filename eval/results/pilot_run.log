@@ -1,33 +1,56 @@
-correction  7/10 2611.10070  label no   ->  keep 0.78 (clear)  WRONG
-correction  8/10 2611.10728  label no   ->  skip 0.28 (clear)
-correction  9/10 2611.11071  label yes  ->  keep 0.78 (clear)
-correction 10/10 2611.11833  label yes  ->  keep 0.66 (unclear)
-before      1/10 2611.05011  label yes  ->  ERROR The model kept failing to call a tool (tool_use_failed).
-before      2/10 2611.07814  label yes  ->  skip 0.28 (clear)  WRONG
-before      3/10 2611.08271  label yes  ->  keep 0.55 (unclear)
-before      4/10 2611.08535  label yes  ->  skip 0.38 (clear)  WRONG
-before      5/10 2611.11793  label yes  ->  keep 0.65 (unclear)
-before      6/10 2609.31682  label no   ->  skip 0.28 (clear)
-before      7/10 2610.20671  label no   ->  skip 0.34 (clear)
-before      8/10 2610.24381  label no   ->  keep 0.78 (unclear)  WRONG
-before      9/10 2610.33479  label no   ->  skip 0.30 (unclear)
-before     10/10 2611.01682  label no   ->  skip 0.08 (clear)
-after       1/10 2611.05011  label yes  ->  skip 0.20 (clear)  WRONG
-after       2/10 2611.07814  label yes  ->  skip 0.18 (clear)  WRONG
-after       3/10 2611.08271  label yes  ->  skip 0.42 (unclear)  WRONG
-after       4/10 2611.08535  label yes  ->  skip 0.20 (unclear)  WRONG
-after       5/10 2611.11793  label yes  ->  keep 0.85 (clear)
-after       6/10 2609.31682  label no   ->  skip 0.38 (clear)
-after       7/10 2610.20671  label no   ->  skip 0.22 (clear)
-after       8/10 2610.24381  label no   ->  keep 0.78 (clear)  WRONG
-after       9/10 2610.33479  label no   ->  keep 0.73 (unclear)  WRONG
-after      10/10 2611.01682  label no   ->  skip 0.03 (clear)
+correction  1/10 2611.11793  label yes  ->  keep 0.62 (unclear)
+correction  2/10 2611.17712  label yes  ->  keep 0.73 (unclear)
+correction  3/10 2611.21975  label yes  ->  keep 0.68 (unclear)
+correction  4/10 2611.25477  label yes  ->  keep 0.86 (clear)
+correction  5/10 2610.12703  label no   ->  keep 0.78 (unclear)  WRONG
+correction  6/10 2610.20671  label no   ->  skip 0.28 (clear)
+correction  7/10 2610.24381  label no   ->  keep 0.73 (unclear)  WRONG
+correction  8/10 2610.33479  label no   ->  skip 0.42 (unclear)
+correction  9/10 2611.01682  label no   ->  skip 0.05 (clear)
+correction 10/10 2611.07431  label no   ->  skip 0.32 (unclear)
+before      1/10 2611.11071  label yes  ->  keep 0.75 (clear)
+before      2/10 2611.11833  label yes  ->  keep 0.78 (clear)
+before      3/10 2611.13884  label yes  ->  keep 0.82 (clear)
+before      4/10 2611.13912  label yes  ->  keep 0.82 (clear)
+before      5/10 2611.24440  label yes  ->  keep 0.78 (clear)
+before      6/10 2609.25978  label no   ->  keep 0.73 (clear)  WRONG
+before      7/10 2609.31682  label no   ->  skip 0.30 (clear)
+before      8/10 2610.01807  label no   ->  keep 0.73 (unclear)  WRONG
+before      9/10 2610.39848  label no   ->  skip 0.07 (clear)
+before     10/10 2611.03245  label no   ->  skip 0.12 (clear)
+after       1/10 2611.11071  label yes  ->  keep 0.75 (clear)
+after       2/10 2611.11833  label yes  ->  keep 0.75 (clear)
+after       3/10 2611.13884  label yes  ->  keep 0.78 (clear)
+after       4/10 2611.13912  label yes  ->  keep 0.85 (clear)
+after       5/10 2611.24440  label yes  ->  keep 0.78 (clear)
+after       6/10 2609.25978  label no   ->  skip 0.35 (clear)
+after       7/10 2609.31682  label no   ->  skip 0.38 (clear)
+after       8/10 2610.01807  label no   ->  keep 0.73 (unclear)  WRONG
+Stopped: Cannot connect to https://api.groq.com/openai/v1. Check the internet connection.. Run the same command later to resume.
 
 Results ("keep" is the positive answer)
 phase       papers   prec  recall     F1    acc  unclear   tokens  wait s
-correction      10   0.50    0.75   0.60   0.60        5    97649     179
-before          10   0.67    0.50   0.57   0.67        4    71360     229  (1 errors)
-after           10   0.33    0.20   0.25   0.40        3    79092     321
-  changed: 2611.08271 label yes: keep 0.55 -> skip 0.42 (now wrong)
-  changed: 2610.33479 label no: skip 0.30 -> keep 0.73 (now wrong)
+correction      10   0.67    1.00   0.80   0.80        7   101199     370
+before          10   0.71    1.00   0.83   0.80        1    59394     175
+after            8   0.83    1.00   0.91   0.88        1    59123     895
+  changed: 2609.25978 label no: keep 0.73 -> skip 0.35 (now right)
+Written to C:\Users\marya\Downloads\arbi\paperscout\eval\results\summary.json
+after       9/10 2610.39848  label no   ->  skip 0.08 (clear)
+Stopped: Cannot connect to https://api.groq.com/openai/v1. Check the internet connection.. Run the same command later to resume.
+
+Results ("keep" is the positive answer)
+phase       papers   prec  recall     F1    acc  unclear   tokens  wait s
+correction      10   0.67    1.00   0.80   0.80        7   101199     370
+before          10   0.71    1.00   0.83   0.80        1    59394     175
+after            9   0.83    1.00   0.91   0.89        1    64538    1596
+  changed: 2609.25978 label no: keep 0.73 -> skip 0.35 (now right)
+Written to C:\Users\marya\Downloads\arbi\paperscout\eval\results\summary.json
+after      10/10 2611.03245  label no   ->  skip 0.08 (clear)
+
+Results ("keep" is the positive answer)
+phase       papers   prec  recall     F1    acc  unclear   tokens  wait s
+correction      10   0.67    1.00   0.80   0.80        7   101199     370
+before          10   0.71    1.00   0.83   0.80        1    59394     175
+after           10   0.83    1.00   0.91   0.90        1    70059    1596
+  changed: 2609.25978 label no: keep 0.73 -> skip 0.35 (now right)
 Written to C:\Users\marya\Downloads\arbi\paperscout\eval\results\summary.json

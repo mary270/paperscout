@@ -66,9 +66,11 @@ It reads the labels, picks 20 relevant and 30 other papers (spread across the gr
 writes `eval_set.csv`. The choice is seeded, so the same labels always give the same
 split. If there are too few labels it says how many more are needed.
 
-I labelled 49 papers (22 yes, 27 no), fewer than the 60 the default split needs, so I used
-`eval_split --all`: every labelled paper, 40% to the correction set. That gave a
-correction set of 20 (9 yes) and a held-out set of 29 (13 yes).
+I labelled 49 papers, fewer than the 60 the default split needs, so I used
+`eval_split --all`: every labelled paper, 40% to the correction set. With my first
+(broad) labels, 22 yes and 27 no, that gave a correction set of 20 (9 yes) and a held-out
+set of 29 (13 yes). With the strict labels (run 2 below), 9 yes and 40 no, it gives 20
+(4 yes) and 29 (5 yes).
 
 ## Step 3: run the eval
 
@@ -92,11 +94,26 @@ only, with no Ollama failover, so a rate limit cannot quietly swap in the small 
 Results are written to `results/groq.jsonl` after every paper; if the run stops (Groq's
 daily limit, no internet), running the same command again resumes where it stopped.
 
-## Results: the pilot (25 November 2026)
+## Results: two pilots (25 November 2026)
 
 Groq's free tier allows 8,000 tokens a minute, and one paper costs about 9,000 to 11,000
-tokens, so the full eval (78 runs) did not fit before the deadline. `--pilot` runs the
-first 10 correction papers and 10 held-out papers (5 yes, 5 no) before and after.
+tokens, so the full eval (78 runs) did not fit before the deadline. `--pilot` runs 10
+correction papers (up to half of them relevant, so the agent can be corrected both ways)
+and 10 held-out papers (5 yes, 5 no) before and after, chosen by the file's order, never
+by results.
+
+I ran it twice. Run 1 used my first labels. What it showed (below) made me make the
+labels strict, and run 2 used those. The results of run 1 are kept in
+`results/*-broad-labels.*`; run 2 is in `results/groq.jsonl` and `results/summary.json`.
+
+| Held-out set | Precision | Recall | F1 | Accuracy |
+| --- | --- | --- | --- | --- |
+| Run 1 (broad labels), before | 0.67 | 0.50 | 0.57 | 6 of 9 (1 failed) |
+| Run 1 (broad labels), after | 0.33 | 0.20 | 0.25 | 4 of 10 |
+| **Run 2 (strict labels), before** | 0.71 | 1.00 | 0.83 | 8 of 10 |
+| **Run 2 (strict labels), after** | 0.83 | 1.00 | 0.91 | 9 of 10 |
+
+### Run 1: broad labels
 
 | Phase | Papers | Precision | Recall | F1 | Accuracy | Tokens |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -124,8 +141,40 @@ between before and after, and both became wrong:
   and to Grad-CAM on chest X-rays. The agent's reasons say exactly this ("does not address
   brain tumor ..."). Corrections cannot fix a topic text that disagrees with the labels.
 
-**Next:** widen the topic text to match what I really want to read, run all 29 held-out
-papers, and run each paper three times so noise can be told apart from an effect.
+### Run 2: strict labels
+
+The labels and the topic had to agree before anything could be measured. I chose to make
+the labels strict rather than widen the topic: **yes only for brain tumour detection or
+segmentation in MRI**. I applied that rule to all 49 papers before running anything
+again. 13 papers changed from yes to no, each with a note saying why: brain MRI without
+tumours (5), other organs or general tools (7), and DART, which uses BraTS only as one
+benchmark for general anomaly detection. No "no" changed. That left 9 yes and 40 no.
+
+| Phase | Papers | Precision | Recall | F1 | Accuracy | Tokens |
+| --- | --- | --- | --- | --- | --- | --- |
+| correction | 10 (4 yes) | 0.67 | 1.00 | 0.80 | 0.80 | 101,199 |
+| held-out, before | 10 (5 yes) | 0.71 | 1.00 | 0.83 | 8 of 10 | 59,394 |
+| held-out, after | 10 (5 yes) | 0.83 | 1.00 | 0.91 | 9 of 10 | 70,059 |
+
+The correction phase recorded 2 corrections, both papers the agent kept and I labelled no
+("Bridging Human and Model Attention: Explainability Analysis of CNN, Mamba, and ViT
+Architectures with Gaze-Based Validation", 2610.12703, and "Learning from the Right
+Regions: Class-Conditioned Explanation Guidance for Medical Imaging", 2610.24381).
+
+**What it shows:** the result moved the right way. Exactly one held-out decision changed:
+the breast MRI faithfulness paper (2609.25978, label no) went from keep 0.73 (wrong) to
+skip 0.35 (right). Recall stayed 1.00: no relevant paper was missed, before or after.
+PhaseAT (2610.01807, label no) stayed a wrong keep in both.
+
+**Why I claim only that much:**
+
+- One paper is the whole difference. With ten papers and one run each, that is not
+  enough to separate an effect from the model's run-to-run noise.
+- The changed paper took the clear path, where the rules do not require the corrections
+  tool. The saved correction-set papers it saw through `search_library` may have helped,
+  or it may be noise.
+
+**Next:** all 29 held-out papers, each run three times, and on a second model.
 
 ## Getting new candidates
 
