@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Correction, Paper, Topic, Verdict
+from .models import AgentRun, AgentStep, Correction, Paper, Topic, Verdict
 
 
 class VerdictSerializer(serializers.ModelSerializer):
@@ -20,6 +20,7 @@ class VerdictSerializer(serializers.ModelSerializer):
             'latency_ms',
             'path',
             'fallback_used',
+            'run_id',
             'created_at',
         ]
 
@@ -107,3 +108,50 @@ class CorrectionSerializer(serializers.Serializer):
             'max_length': f'Keep the note under {Correction.NOTE_MAX_LENGTH} characters.'
         },
     )
+
+
+class AgentStepSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = AgentStep
+        fields = [
+            'position',
+            'kind',
+            'name',
+            'status',
+            'summary',
+            'arguments',
+            'result',
+            'latency_ms',
+            'input_tokens',
+            'output_tokens',
+            'rate_limit_wait_ms',
+        ]
+
+
+class AgentRunSerializer(serializers.ModelSerializer):
+    steps = AgentStepSerializer(many=True, read_only=True)
+    model_calls = serializers.SerializerMethodField()
+    tool_calls = serializers.SerializerMethodField()
+
+    class Meta:
+        model = AgentRun
+        fields = [
+            'run_id',
+            'outcome',
+            'path',
+            'error',
+            'input_tokens',
+            'output_tokens',
+            'latency_ms',
+            'rate_limit_wait_ms',
+            'model_calls',
+            'tool_calls',
+            'created_at',
+            'steps',
+        ]
+
+    def get_model_calls(self, run):
+        return sum(1 for step in run.steps.all() if step.kind == 'model')
+
+    def get_tool_calls(self, run):
+        return sum(1 for step in run.steps.all() if step.kind == 'tool')

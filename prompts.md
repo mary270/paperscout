@@ -513,3 +513,34 @@ conclusion, together with the score. (I decided this myself, as a change to the 
   asks the database again.
 - The existing paste tests skip the summary step (they script only the verdict); the crux
   tests switch it on.
+
+## Week 2, W2-6: the trace view and coverage (23 November 2026)
+
+**Prompt:** "Start W2-6": a "Show trace" view on each card, and a coverage check of at
+least 70% on core logic.
+
+**What came back:**
+
+- `AgentRun` and `AgentStep`. `papers/trace.py` saves every run (verdict, duplicate or
+  error) with its steps, and describes each step in plain words ("Checked your library:
+  not a duplicate. Closest saved paper 0.69 ...", "a score of 0.58 is unclear ...").
+- Steps are collected through the loop's `on_step`, so a run that fails part-way keeps
+  the steps it made.
+- `GET /api/v1/papers/<id>/trace/`. A corrected paper still shows the model's run; a paper
+  judged before traces were kept says so.
+- "Show trace" on the card: the path in words, totals, and each step, with blocks marked.
+- `coverage` with `fail_under = 70`.
+- 14 new backend tests (319 in total), 3 new frontend tests (33), and a trace step in the
+  Playwright test.
+
+**What I changed or checked:**
+
+- **Coverage: 95% overall, 99% for `agent` and `llm`.** The first report showed
+  `judge_paper` at 0%: I had only ever run it live, though its output was the evidence for
+  W2-5. It now has tests with the scripted model, which lifted the commands from 65% to
+  85%. What stays uncovered only runs live: the real ChromaDB setup, and the printing in
+  `crux` and `eval_candidates`.
+- **Live, through the running backend:** pasting 2611.17712 judged it keep 0.78 (clear path,
+  5 model calls, 7,737 tokens, 6.8 s), made its summary from the full text, and saved a
+  trace of 5 tool steps. The model looked for corrections on its own, though it was not
+  unsure.

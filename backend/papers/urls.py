@@ -11,4 +11,5 @@ urlpatterns = [
     path('papers/<int:pk>/', views.PaperDetail.as_view(), name='paper-detail'),
     path('papers/<int:pk>/correct/', views.correct, name='paper-correct'),
     path('papers/<int:pk>/crux/', views.make_crux, name='paper-crux'),
+    path('papers/<int:pk>/trace/', views.trace, name='paper-trace'),
 ]

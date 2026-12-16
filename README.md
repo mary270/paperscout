@@ -16,7 +16,7 @@ Phase 3 project for the Arbisoft internship (web track). The proposal was approv
 | Week | What | State |
 | --- | --- | --- |
 | 1 | Scaffold, model interface (Groq and Ollama), paste a link and get a verdict | Done: paste to verdict end to end, with a Playwright test. Eval candidates collected; labelling in progress |
-| 2 | Memory, corrections, the unclear path, retry and fallback, trace view | In progress: everything but the trace view done; the page judges with the agent |
+| 2 | Memory, corrections, the unclear path, retry and fallback, trace view | Done: memory, library, corrections, the agent loop, fallback, trace view, paper at a glance; 95% test coverage |
 | 3 | Supervisor, digest, MCP server, eval on both models, deployment | Not started |
 | Final | Code freeze, README, presentation, demo video | Not started |
 
@@ -217,6 +217,25 @@ First live run on Groq (`judge_paper`, 23 November 2026):
 The rules worked, but the agent uses 5 to 20 times the tokens of the Week 1 judge, and the
 runs took 67 to 149 seconds. Shorter tool results come in W2-5b.
 
+### The trace view
+
+Every agent run is saved with all its steps (`AgentRun`, `AgentStep`): a verdict, a
+duplicate, or a failure, which keeps the steps it made before failing. **Show trace** on a
+card lists them in plain words, with the path, the model and tool calls, the tokens, the
+time and how much of it was spent waiting for the rate limit. Blocked steps (the rules at
+work) are marked, so the trace shows why an unclear paper took the longer path.
+
+```
+clear | 5 model calls, 5 tool calls, 7,737 tokens, 6.8 s
+  ✓ Read the paper: A Tumour-Aware Multimodal Framework for Explainable Prediction ...
+  ✓ Read your research topic.
+  ✓ Checked your library: not a duplicate. Closest saved paper 0.69: "Explainable and ..."
+  ✓ Looked for your corrections on similar papers: none yet.
+  ★ Verdict: keep 0.78
+```
+
+`GET /api/v1/papers/<id>/trace/` serves it. A corrected paper still shows the model's run.
+
 ### The paper at a glance
 
 After the verdict, each paper gets a short summary on its card: **research problem,
@@ -346,6 +365,19 @@ npm run lint
 npm run test:e2e
 ```
 
+**Coverage** (the proposal asks for 70% on core logic):
+
+```bash
+cd backend
+uv run coverage run manage.py test
+uv run coverage report
+```
+
+95% of `agent`, `llm`, `evals` and `papers` (tests and migrations not counted); 99% of the
+agent and the model interface. The least covered are the parts that only run live: the
+real ChromaDB setup (tests use an in-memory library, so the embedding model is never
+downloaded) and the printing in the `crux` and `eval_candidates` commands.
+
 `npm run test:e2e` is the Playwright test: a real browser pastes links on the page and
 checks the verdicts, the "already in your reading list" message, the errors, the filters
 and a reload. Playwright starts its own backend (port 8021, a fresh SQLite file in the
@@ -366,6 +398,7 @@ and a held-out set (30 papers, 12 relevant). How to label and split:
 | Method | Path | What it does |
 | --- | --- | --- |
 | GET | `/api/v1/topic/` | The current topic: `{"text", "updated_at", "is_default"}` |
+| GET | `/api/v1/papers/<id>/trace/` | Every step of the agent run behind the paper's verdict |
 | POST | `/api/v1/papers/<id>/crux/` | Make (or remake) the paper at a glance |
 | POST | `/api/v1/papers/<id>/correct/` | `{"decision": "keep" or "skip", "note": "..."}`: correct the verdict (201 with the paper, its new verdict and the model's) |
 | PUT | `/api/v1/topic/` | `{"text": "..."}` (20 to 1000 characters): replace the topic |

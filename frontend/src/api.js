@@ -114,3 +114,16 @@ export async function makeCrux(id) {
   }
   return body
 }
+
+// Every step of the agent run behind a paper's verdict.
+export async function getTrace(id) {
+  const response = await send(`/api/v1/papers/${id}/trace/`)
+  const body = await readJson(response)
+  if (body === null) {
+    throw new Error(NOT_RUNNING)
+  }
+  if (!response.ok) {
+    throw new Error(body.error ?? `The API answered ${response.status}.`)
+  }
+  return body
+}

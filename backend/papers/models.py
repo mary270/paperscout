@@ -140,3 +140,60 @@ class Correction(models.Model):
 
     def __str__(self):
         return f'{self.corrected.decision} -> {self.verdict.decision} for {self.paper.arxiv_id}'
+
+
+class AgentRun(models.Model):
+    """One run of the agent on a pasted paper, for the trace view: its outcome and totals.
+    A run that ended in a verdict is linked to it by run_id (Verdict.run_id)."""
+
+    VERDICT = 'verdict'
+    DUPLICATE = 'duplicate'
+    ERROR = 'error'
+    OUTCOMES = [(VERDICT, 'Verdict'), (DUPLICATE, 'Duplicate'), (ERROR, 'Error')]
+
+    run_id = models.CharField(max_length=20, unique=True)
+    # The paper judged, or the saved paper a duplicate copies. Empty for a failed run.
+    paper = models.ForeignKey(
+        Paper, null=True, blank=True, on_delete=models.SET_NULL, related_name='runs'
+    )
+    pasted = models.CharField(max_length=500)
+    outcome = models.CharField(max_length=10, choices=OUTCOMES)
+    path = models.CharField(max_length=10, blank=True)  # clear, unclear or duplicate
+    error = models.CharField(max_length=500, blank=True)
+    input_tokens = models.PositiveIntegerField(default=0)
+    output_tokens = models.PositiveIntegerField(default=0)
+    latency_ms = models.PositiveIntegerField(default=0)
+    rate_limit_wait_ms = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+
+    def __str__(self):
+        return f'{self.run_id} {self.outcome} {self.path}'
+
+
+class AgentStep(models.Model):
+    """One step of a run: a model call, a tool call (perhaps blocked), or a model switch."""
+
+    run = models.ForeignKey(AgentRun, on_delete=models.CASCADE, related_name='steps')
+    position = models.PositiveSmallIntegerField()
+    kind = models.CharField(max_length=10)  # model, tool or switch
+    name = models.CharField(max_length=100)
+    status = models.CharField(max_length=10)  # see papers.trace.step_view
+    summary = models.CharField(max_length=600)
+    arguments = models.JSONField(null=True, blank=True)
+    result = models.JSONField(null=True, blank=True)  # long strings cut (agent_log.clip)
+    latency_ms = models.PositiveIntegerField(default=0)
+    input_tokens = models.PositiveIntegerField(default=0)
+    output_tokens = models.PositiveIntegerField(default=0)
+    rate_limit_wait_ms = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['run', 'position']
+        constraints = [
+            models.UniqueConstraint(fields=['run', 'position'], name='one_step_per_position')
+        ]
+
+    def __str__(self):
+        return f'{self.run.run_id} #{self.position} {self.name} ({self.status})'

@@ -7,8 +7,9 @@ from rest_framework.response import Response
 from agent.judge import FETCH_FAILED, INVALID_VERDICT, MODEL_UNAVAILABLE, JudgeError
 
 from . import services
-from .models import Paper, Topic, Verdict
+from .models import AgentRun, Paper, Topic, Verdict
 from .serializers import (
+    AgentRunSerializer,
     CorrectionSerializer,
     PaperSerializer,
     PasteSerializer,
@@ -151,3 +152,24 @@ def make_crux(request, pk):
         return error('No saved paper has this id.', 'not_found', status.HTTP_404_NOT_FOUND)
     services.add_crux(paper)
     return Response(PaperSerializer(paper).data)
+
+
+@api_view(['GET'])
+def trace(request, pk):
+    """GET: every step of the agent run that gave this paper's model verdict."""
+    paper = Paper.objects.prefetch_related('verdicts').filter(pk=pk).first()
+    if paper is None:
+        return error('No saved paper has this id.', 'not_found', status.HTTP_404_NOT_FOUND)
+    verdict = paper.latest_model_verdict
+    run = (
+        AgentRun.objects.prefetch_related('steps').filter(run_id=verdict.run_id).first()
+        if verdict and verdict.run_id
+        else None
+    )
+    if run is None:
+        return error(
+            'This paper was judged before PaperScout kept traces.',
+            'no_trace',
+            status.HTTP_404_NOT_FOUND,
+        )
+    return Response(AgentRunSerializer(run).data)
