@@ -117,6 +117,9 @@ REST_FRAMEWORK = {
 # Where fetched arXiv papers are cached (one JSON file each). Not committed.
 ARXIV_CACHE_DIR = Path(env('ARXIV_CACHE_DIR', str(BASE_DIR / '.cache' / 'arxiv')))
 
+# Sections read from arXiv's HTML version of each paper, for the paper at a glance.
+FULLTEXT_CACHE_DIR = Path(env('FULLTEXT_CACHE_DIR', str(BASE_DIR / '.cache' / 'fulltext')))
+
 # The ChromaDB library of saved papers. Not committed; `manage.py library sync` rebuilds it
 # from the database.
 LIBRARY_DIR = Path(env('LIBRARY_DIR', str(BASE_DIR / '.cache' / 'chroma')))

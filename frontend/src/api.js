@@ -101,3 +101,16 @@ export async function correctPaper(id, decision, note) {
   }
   return body
 }
+
+// Make (or remake) the paper at a glance for a saved paper.
+export async function makeCrux(id) {
+  const response = await send(`/api/v1/papers/${id}/crux/`, { method: 'POST' })
+  const body = await readJson(response)
+  if (body === null) {
+    throw new Error(NOT_RUNNING)
+  }
+  if (!response.ok) {
+    throw new Error(body.error ?? `The API answered ${response.status}.`)
+  }
+  return body
+}

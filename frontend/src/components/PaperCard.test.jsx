@@ -152,3 +152,45 @@ test('says when the agent took the unclear path or used the fallback model', () 
     ),
   ).toBeInTheDocument()
 })
+
+test('shows the paper at a glance with where each point came from', () => {
+  const crux = {
+    problem: { text: 'Predicting IDH status in gliomas.', source: 'abstract' },
+    research_gap: { text: 'Earlier work ignores tumour regions.', source: 'research_gap' },
+    approach: { text: 'A tumour-aware U-Net.', source: 'abstract' },
+    results: { text: 'Beats an MRI-only baseline.', source: 'abstract' },
+    limitations: { text: 'One dataset only.', source: 'limitations' },
+    future_work: { text: '', source: 'not_stated' },
+  }
+  render(<PaperCard paper={{ ...paper, crux, crux_basis: 'full_text' }} highlight />)
+
+  expect(screen.getByText('Paper at a glance')).toBeInTheDocument()
+  expect(screen.getByText(/from the introduction, conclusion and abstract/)).toBeInTheDocument()
+  expect(screen.getByText('Earlier work ignores tumour regions.')).toBeInTheDocument()
+  expect(screen.getByText('Not stated in the paper.')).toBeInTheDocument()
+  expect(screen.getAllByText('introduction')).toHaveLength(1)
+})
+
+test('offers to make the glance when a paper has none', async () => {
+  const withCrux = {
+    ...paper,
+    crux: {
+      problem: { text: 'P.', source: 'abstract' },
+      research_gap: { text: '', source: 'not_stated' },
+      approach: { text: 'A.', source: 'abstract' },
+      results: { text: 'R.', source: 'abstract' },
+      limitations: { text: '', source: 'not_stated' },
+      future_work: { text: '', source: 'not_stated' },
+    },
+    crux_basis: 'abstract_only',
+  }
+  vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(200, withCrux)))
+  const onUpdated = vi.fn()
+  const user = userEvent.setup()
+  render(<PaperCard paper={{ ...paper, crux: null }} onCorrected={onUpdated} />)
+
+  await user.click(screen.getByRole('button', { name: 'Show the paper at a glance' }))
+
+  await vi.waitFor(() => expect(onUpdated).toHaveBeenCalledWith(withCrux))
+  expect(fetch.mock.calls[0][0]).toBe('/api/v1/papers/7/crux/')
+})

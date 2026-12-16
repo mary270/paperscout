@@ -141,3 +141,13 @@ def correct(request, pk):
         return error(str(refused), 'invalid_correction', status.HTTP_400_BAD_REQUEST)
     paper = Paper.objects.prefetch_related('verdicts').get(pk=pk)
     return Response(PaperSerializer(paper).data, status=status.HTTP_201_CREATED)
+
+
+@api_view(['POST'])
+def make_crux(request, pk):
+    """POST: make (or remake) the paper at a glance for a saved paper."""
+    paper = Paper.objects.prefetch_related('verdicts').filter(pk=pk).first()
+    if paper is None:
+        return error('No saved paper has this id.', 'not_found', status.HTTP_404_NOT_FOUND)
+    services.add_crux(paper)
+    return Response(PaperSerializer(paper).data)

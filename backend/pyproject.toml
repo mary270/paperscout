@@ -3,6 +3,7 @@ name = "paperscout-backend"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
+    "beautifulsoup4==4.15.0",
     "chromadb==1.5.9",
     "django==6.1.1",
     "djangorestframework==3.18.3",

@@ -27,6 +27,10 @@ test('paste links, get verdicts, filter the reading list', async ({ page }) => {
   ).toHaveAttribute('href', 'https://arxiv.org/abs/2611.00001v1')
   await expect(kept.getByText(/Brain tumor \(glioma\) segmentation/)).toBeVisible()
   await expect(kept.getByText(/Judged by e2e \(fake-model\)/)).toBeVisible()
+  // The paper at a glance opens for the paper just judged (abstract only: no HTML here).
+  await expect(kept.getByText('Paper at a glance')).toBeVisible()
+  await expect(kept.getByText(/from the abstract only/)).toBeVisible()
+  await expect(kept.getByText('Segmenting gliomas in multi-sequence MRI.')).toBeVisible()
   await expect(box).toHaveValue('')
 
   // An off-topic paper is skipped and goes to the top of the list.

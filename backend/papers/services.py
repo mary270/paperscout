@@ -147,6 +147,52 @@ def make_fallback():
     return ChatProvider(dataclasses.replace(groq, model=settings.LLM_FALLBACK_MODEL))
 
 
+def make_fulltext():
+    if settings.E2E_FAKES:
+        from .e2e import E2EFullText
+
+        return E2EFullText()
+    from agent.fulltext import FullTextClient
+
+    return FullTextClient(cache_dir=settings.FULLTEXT_CACHE_DIR)
+
+
+def add_crux(paper):
+    """Make the paper at a glance and save it on the paper. Never raises: the verdict is
+    already saved, and a missing summary can be made again later."""
+    from agent import arxiv as arxiv_module
+    from agent.crux import CruxError, summarize
+
+    found = arxiv_module.Paper(
+        arxiv_id=paper.arxiv_id,
+        version=paper.version,
+        title=paper.title,
+        authors=paper.authors,
+        abstract=paper.abstract,
+        primary_category=paper.primary_category,
+        categories=paper.categories,
+        published=paper.published.isoformat() if paper.published else '',
+        updated='',
+        abs_url=paper.abs_url,
+        pdf_url=paper.pdf_url,
+    )
+    try:
+        sections = make_fulltext().sections(paper.arxiv_id, paper.version)
+        result = summarize(found, sections, make_model())
+    except CruxError as error:
+        paper.crux, paper.crux_basis, paper.crux_error = None, '', str(error)[:300]
+        log.warning('No summary for %s: %s', paper.arxiv_id, error)
+    except Exception as error:  # noqa: BLE001 - the verdict must not be lost for this
+        paper.crux, paper.crux_basis, paper.crux_error = None, '', 'The summary step failed.'
+        log.exception('Summary step failed for %s: %s', paper.arxiv_id, error)
+    else:
+        paper.crux = result.crux.model_dump()
+        paper.crux_basis = result.basis
+        paper.crux_error = ''
+    paper.save(update_fields=['crux', 'crux_basis', 'crux_error'])
+    return paper
+
+
 def make_tools():
     return Tools(
         arxiv_client=make_arxiv_client(),
@@ -227,6 +273,7 @@ def judge_and_save(text):
         # The same paper was pasted twice at once, and the other request saved it first.
         raise AlreadyJudged(Paper.objects.get(arxiv_id=found.arxiv_id)) from None
     add_to_library(paper, result.verdict.decision, result.verdict.reason)
+    add_crux(paper)
     return paper
 
 

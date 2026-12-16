@@ -44,6 +44,9 @@ class PaperSerializer(serializers.ModelSerializer):
             'created_at',
             'verdict',
             'model_verdict',
+            'crux',
+            'crux_basis',
+            'crux_error',
         ]
 
     model_verdict = serializers.SerializerMethodField()

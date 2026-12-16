@@ -468,3 +468,48 @@ log with each call's time.
   (4 model calls), the topic now read through `get_topic` rather than the system prompt,
   near-copies found by the agent (3 model calls, no verdict), and one test that deleted a
   paper from the database but not from the library.
+
+## The paper at a glance (23 November 2026)
+
+**Prompt:** when I paste a paper, tell me its research problem, research gap, what it
+does, its results and its future work, from the abstract, the introduction and the
+conclusion, together with the score. (I decided this myself, as a change to the proposal's
+"abstracts only" limit.)
+
+**What came back:**
+
+- `agent/fulltext.py`: reads arXiv's HTML version of a paper and keeps only the
+  introduction, a research-gap or contributions subsection, the discussion, the conclusion,
+  and limitations or future work, each cut to a length. Throttled and cached; a 404 means
+  "no HTML version", and the summary then uses the abstract.
+- `agent/crux.py`: one forced `give_crux` call. Each of the six points has a text and a
+  source; "not_stated" is required when the text does not say it.
+- The summary is made after the verdict and saved on the paper (`crux`, `crux_basis`,
+  `crux_error`). A failure never loses the verdict. `POST /api/v1/papers/<id>/crux/` and
+  `crux --missing` make it later.
+- The card shows "Paper at a glance", open for the paper just judged, with a source tag on
+  each point.
+- 27 new backend tests (305 in total), 2 new frontend tests (30), and a step in the
+  Playwright test.
+
+**What I changed or checked:**
+
+- Before writing the parser I fetched real arXiv HTML pages. A 2026 paper had a "Research
+  Gap, Novelty, and Contributions" subsection and a "Limitations and Future Directions"
+  subsection inside its discussion, so subsections are searched too. Even a 2015 paper
+  (U-Net) had an HTML version. A missing HTML version answers 404.
+- One "Limitations and Future Directions" section fills two parts, so it is sent to the
+  model once.
+- **Live:**
+  - The IDH paper's gap came from its research-gap subsection, its limitations named "a
+    single retrospective public dataset" and an imbalanced dataset, and its future work
+    came from the conclusion: about 2,600 input tokens, 4 s.
+  - U-Net has no limitations or future-work section, and both were reported as "Not stated
+    in the paper", not guessed.
+  - `crux --missing` made summaries for my 5 saved papers: 4 from the full text, 1 from the
+    abstract only (no HTML version).
+- **A bug a test caught:** `crux --missing` reported "2 paper(s) still without one" after
+  filling both, because it counted a list loaded before the summaries were saved. It now
+  asks the database again.
+- The existing paste tests skip the summary step (they script only the verdict); the crux
+  tests switch it on.
