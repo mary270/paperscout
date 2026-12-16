@@ -99,9 +99,14 @@ USE_TZ = True
 STATIC_URL = 'static/'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-# The API is single-user and local for now (the proposal leaves out multiple users), so
-# it returns JSON only and has no login yet. Pagination matches RunBoard's /api/v1/.
+# The API is single-user and local (the proposal leaves out multiple users), so it returns
+# JSON only and has no login. With no authentication classes, DRF does not apply its
+# session CSRF check, which only matters for logged-in sessions. Pagination matches
+# RunBoard's /api/v1/.
 REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': [],
+    'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.AllowAny'],
+    'UNAUTHENTICATED_USER': None,
     'DEFAULT_RENDERER_CLASSES': ['rest_framework.renderers.JSONRenderer'],
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     'PAGE_SIZE': 20,

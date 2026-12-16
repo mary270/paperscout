@@ -1,1 +1,23 @@
-"""Admin registrations arrive with the models."""
+from django.contrib import admin
+
+from .models import Paper, Verdict
+
+
+class VerdictInline(admin.TabularInline):
+    model = Verdict
+    extra = 0
+    fields = ['decision', 'score', 'reason', 'provider', 'model', 'attempts', 'created_at']
+    readonly_fields = fields
+
+
+@admin.register(Paper)
+class PaperAdmin(admin.ModelAdmin):
+    list_display = ['arxiv_id', 'title', 'primary_category', 'created_at']
+    search_fields = ['arxiv_id', 'title']
+    inlines = [VerdictInline]
+
+
+@admin.register(Verdict)
+class VerdictAdmin(admin.ModelAdmin):
+    list_display = ['paper', 'decision', 'score', 'provider', 'created_at']
+    list_filter = ['decision', 'provider']

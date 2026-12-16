@@ -142,3 +142,44 @@ reason), the judge, a forced verdict tool, one retry, and tests against a mocked
   50 papers, and a larger local model (for example `qwen2.5:7b`) is an option there.
 - Groq scored nnU-Net 0.80 on one run and 0.73 on the next, at temperature 0. Scores are
   not exactly repeatable, so the eval should not depend on small score differences.
+
+## Week 1, step 5: saving verdicts, the API and the reading list (20 November 2026)
+
+**Prompt:** "Start step 5": save each paper and verdict, an API to paste a link and list
+saved papers, and the paste box and reading list on the page.
+
+**What came back:**
+
+- `Paper` and `Verdict` models. A paper can have several verdicts (corrections in Week
+  2); the list shows the latest. Each verdict keeps the topic it was judged against and
+  its provider, model, attempts, tokens and time, for the eval and cost table later. The
+  database refuses a score outside 0 to 1.
+- `POST /api/v1/papers/` judges and saves; a paper already saved comes back with no model
+  call. `GET /api/v1/papers/` lists newest first, filters by keep or skip, 20 per page.
+- The page: a paste box, a reading list with All / Keep / Skip filters, and verdict cards
+  (keep or skip, a score bar, title linked to arXiv, authors, reason, and which model
+  judged it).
+- 17 new backend tests (113 in total) and 10 new frontend tests (14 in total).
+
+**What I changed or checked:**
+
+- `latest_verdict` first ran its own query per paper, which would have made the list one
+  query per card. It now picks from the prefetched verdicts; a test pins the list at 3
+  queries however many papers there are.
+- DRF's session authentication was turned off. The API has no login, and leaving it on
+  would apply a CSRF check meant for logged-in sessions.
+- Two pastes of the same paper at once: the database's unique id stops a duplicate, and
+  the second request returns the saved paper.
+- oxlint warned that the list effect set state synchronously. The "loading" state now
+  starts in the click handlers, and the effect ignores a reply that arrives after the
+  filter changed again.
+- Two frontend tests failed once, each taking several minutes; the same 14 tests pass in
+  5 seconds on every other run. Only 3.5 GB of 20 GB of memory was free at the time, so
+  that run stalled; the tests themselves were fine.
+- `npm audit` now reports 0 vulnerabilities. The picomatch advisory noted in step 1 is no
+  longer reported, with the same picomatch 4.0.7 installed.
+- **Live check through the running API:** MicroBT (2611.13912, micro brain tumor
+  segmentation) was judged keep 0.90 in 3.8 s; Cityscapes skip 0.05 in 2.6 s; pasting
+  MicroBT again (as `2611.13912v1`) returned the saved verdict in 0.01 s with no model
+  call; "glioma segmentation" was refused with 400. The page then listed both papers,
+  newest first, with "API connected".

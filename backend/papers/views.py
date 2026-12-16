@@ -1,6 +1,22 @@
 from django.db import connection
+from django.db.models import OuterRef, Subquery
+from rest_framework import generics, status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
+
+from agent.judge import FETCH_FAILED, INVALID_VERDICT, MODEL_UNAVAILABLE, JudgeError
+
+from . import services
+from .models import Paper, Verdict
+from .serializers import PaperSerializer, PasteSerializer
+
+# How each judge failure reaches the browser. A paper that cannot be fetched is the
+# user's to fix (400); the model being down or giving no valid verdict is ours (503/502).
+JUDGE_ERROR_STATUS = {
+    FETCH_FAILED: status.HTTP_400_BAD_REQUEST,
+    MODEL_UNAVAILABLE: status.HTTP_503_SERVICE_UNAVAILABLE,
+    INVALID_VERDICT: status.HTTP_502_BAD_GATEWAY,
+}
 
 
 @api_view(['GET'])
@@ -12,5 +28,56 @@ def health(request):
         database = 'ok'
     except Exception:  # noqa: BLE001 - any database failure means the same thing here
         database = 'unavailable'
-    status = 200 if database == 'ok' else 503
-    return Response({'status': 'ok' if status == 200 else 'error', 'database': database}, status)
+    status_code = 200 if database == 'ok' else 503
+    body = {'status': 'ok' if status_code == 200 else 'error', 'database': database}
+    return Response(body, status_code)
+
+
+def error(message, kind, status_code):
+    return Response({'error': message, 'kind': kind}, status=status_code)
+
+
+class PaperList(generics.ListAPIView):
+    """GET: saved papers, newest first, each with its latest verdict.
+    ?decision=keep or ?decision=skip filters by that verdict.
+
+    POST {"paper": "<arXiv id or link>"}: judge the paper and save it (201). A paper that is
+    saved already comes back as it is (200, "already_saved": true), with no model call.
+    """
+
+    serializer_class = PaperSerializer
+
+    def get_queryset(self):
+        papers = Paper.objects.prefetch_related('verdicts')
+        decision = self.request.query_params.get('decision')
+        if decision in ('keep', 'skip'):
+            latest = Verdict.objects.filter(paper=OuterRef('pk')).order_by('-created_at', '-id')
+            papers = papers.annotate(
+                latest_decision=Subquery(latest.values('decision')[:1])
+            ).filter(latest_decision=decision)
+        return papers
+
+    def post(self, request):
+        paste = PasteSerializer(data=request.data)
+        if not paste.is_valid():
+            message = paste.errors['paper'][0]
+            return error(str(message), 'invalid_id', status.HTTP_400_BAD_REQUEST)
+
+        text = paste.validated_data['paper']
+        try:
+            paper = services.judge_and_save(text)
+        except services.InvalidArxivId as invalid:
+            return error(str(invalid), 'invalid_id', status.HTTP_400_BAD_REQUEST)
+        except services.AlreadyJudged as already:
+            body = {**PaperSerializer(already.paper).data, 'already_saved': True}
+            return Response(body, status=status.HTTP_200_OK)
+        except JudgeError as failure:
+            return error(failure.message, failure.kind, JUDGE_ERROR_STATUS[failure.kind])
+
+        body = {**PaperSerializer(paper).data, 'already_saved': False}
+        return Response(body, status=status.HTTP_201_CREATED)
+
+
+class PaperDetail(generics.RetrieveAPIView):
+    queryset = Paper.objects.prefetch_related('verdicts')
+    serializer_class = PaperSerializer

@@ -1,1 +1,69 @@
-"""Paper and verdict models arrive in the paste-to-verdict step of Week 1."""
+from django.db import models
+
+
+class Paper(models.Model):
+    """One arXiv paper, saved the first time it is judged."""
+
+    arxiv_id = models.CharField(max_length=40, unique=True)  # without version: 2410.01234
+    version = models.PositiveIntegerField()
+    title = models.CharField(max_length=500)
+    authors = models.JSONField(default=list)
+    abstract = models.TextField()
+    primary_category = models.CharField(max_length=40, blank=True)
+    categories = models.JSONField(default=list)
+    published = models.DateTimeField(null=True, blank=True)
+    abs_url = models.URLField()
+    pdf_url = models.URLField()
+    comment = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+
+    def __str__(self):
+        return f'{self.arxiv_id}: {self.title[:60]}'
+
+    @property
+    def latest_verdict(self):
+        """The newest verdict. A paper gets more than one once corrections arrive (Week 2).
+
+        Picked in Python from `verdicts.all()`, so a list that prefetched the verdicts makes
+        no extra query per paper.
+        """
+        verdicts = list(self.verdicts.all())
+        return max(verdicts, key=lambda v: (v.created_at, v.id), default=None)
+
+
+class Verdict(models.Model):
+    KEEP = 'keep'
+    SKIP = 'skip'
+    DECISIONS = [(KEEP, 'Keep'), (SKIP, 'Skip')]
+
+    paper = models.ForeignKey(Paper, on_delete=models.CASCADE, related_name='verdicts')
+    decision = models.CharField(max_length=4, choices=DECISIONS)
+    score = models.FloatField()
+    reason = models.TextField()
+    topic = models.TextField()  # the topic it was judged against, which can change later
+    # Which model gave it and what it cost, for the eval and the cost table.
+    provider = models.CharField(max_length=20)
+    model = models.CharField(max_length=100)
+    attempts = models.PositiveSmallIntegerField(default=1)
+    input_tokens = models.PositiveIntegerField(default=0)
+    output_tokens = models.PositiveIntegerField(default=0)
+    latency_ms = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(score__gte=0) & models.Q(score__lte=1),
+                name='verdict_score_between_0_and_1',
+            ),
+            models.CheckConstraint(
+                condition=models.Q(decision__in=['keep', 'skip']), name='verdict_decision_valid'
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.decision} {self.score:.2f} for {self.paper.arxiv_id}'
