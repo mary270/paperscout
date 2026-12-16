@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Paper, Verdict
+from .models import Paper, Topic, Verdict
 
 
 class VerdictInline(admin.TabularInline):
@@ -8,6 +8,11 @@ class VerdictInline(admin.TabularInline):
     extra = 0
     fields = ['decision', 'score', 'reason', 'provider', 'model', 'attempts', 'created_at']
     readonly_fields = fields
+
+
+@admin.register(Topic)
+class TopicAdmin(admin.ModelAdmin):
+    list_display = ['created_at', 'text']
 
 
 @admin.register(Paper)

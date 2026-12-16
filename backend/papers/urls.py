@@ -6,6 +6,7 @@ app_name = 'papers'
 
 urlpatterns = [
     path('health/', views.health, name='health'),
+    path('topic/', views.topic, name='topic'),
     path('papers/', views.PaperList.as_view(), name='paper-list'),
     path('papers/<int:pk>/', views.PaperDetail.as_view(), name='paper-detail'),
 ]

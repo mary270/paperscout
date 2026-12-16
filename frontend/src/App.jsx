@@ -4,6 +4,7 @@ import { listPapers } from './api.js'
 import ApiStatus from './components/ApiStatus.jsx'
 import PasteBox from './components/PasteBox.jsx'
 import ReadingList from './components/ReadingList.jsx'
+import TopicPanel from './components/TopicPanel.jsx'
 
 function matchesFilter(paper, filter) {
   return filter === 'all' || paper.verdict?.decision === filter
@@ -102,7 +103,11 @@ export default function App() {
           </p>
         </div>
 
-        <div className="mt-10">
+        <div className="mt-8">
+          <TopicPanel />
+        </div>
+
+        <div className="mt-8">
           <PasteBox onJudged={handleJudged} />
           {notice && (
             <p role="status" className="mx-auto mt-3 max-w-2xl text-center text-sm text-accent">

@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Paper, Verdict
+from .models import Paper, Topic, Verdict
 
 
 class VerdictSerializer(serializers.ModelSerializer):
@@ -45,6 +45,23 @@ class PaperSerializer(serializers.ModelSerializer):
     def get_verdict(self, paper):
         verdict = paper.latest_verdict
         return VerdictSerializer(verdict).data if verdict else None
+
+
+class TopicSerializer(serializers.Serializer):
+    text = serializers.CharField(
+        min_length=Topic.MIN_LENGTH,
+        max_length=Topic.MAX_LENGTH,
+        trim_whitespace=True,
+        error_messages={
+            'blank': 'Describe your research topic.',
+            'required': 'Describe your research topic.',
+            'min_length': (
+                f'Describe your topic in at least {Topic.MIN_LENGTH} characters, so the judge '
+                'has something to compare papers with.'
+            ),
+            'max_length': f'Keep the topic under {Topic.MAX_LENGTH} characters.',
+        },
+    )
 
 
 class PasteSerializer(serializers.Serializer):

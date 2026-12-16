@@ -1,4 +1,34 @@
+from django.conf import settings
 from django.db import models
+
+
+class Topic(models.Model):
+    """The research topic papers are judged against: the agent's long-term memory of what
+    the researcher cares about. Each edit adds a row, so the history is kept and every
+    verdict can be traced to the topic it was judged against."""
+
+    MIN_LENGTH = 20
+    MAX_LENGTH = 1000
+
+    text = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+
+    def __str__(self):
+        return self.text[:60]
+
+    @classmethod
+    def current(cls):
+        """The newest topic. Before the first edit there is no row, and the starting topic
+        from settings (RESEARCH_TOPIC) is used; it is saved only when edited."""
+        return cls.objects.order_by('-created_at', '-id').first()
+
+    @classmethod
+    def current_text(cls):
+        topic = cls.current()
+        return topic.text if topic else settings.RESEARCH_TOPIC
 
 
 class Paper(models.Model):

@@ -58,3 +58,29 @@ export async function pastePaper(text) {
   }
   return body
 }
+
+// The research topic papers are judged against.
+export async function getTopic() {
+  const response = await send('/api/v1/topic/')
+  const body = await readJson(response)
+  if (!response.ok || typeof body?.text !== 'string') {
+    throw new Error(body?.error ?? NOT_RUNNING)
+  }
+  return body
+}
+
+export async function saveTopic(text) {
+  const response = await send('/api/v1/topic/', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text }),
+  })
+  const body = await readJson(response)
+  if (body === null) {
+    throw new Error(NOT_RUNNING)
+  }
+  if (!response.ok) {
+    throw new Error(body.error ?? `The API answered ${response.status}.`)
+  }
+  return body
+}

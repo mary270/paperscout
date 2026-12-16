@@ -7,8 +7,8 @@ from rest_framework.response import Response
 from agent.judge import FETCH_FAILED, INVALID_VERDICT, MODEL_UNAVAILABLE, JudgeError
 
 from . import services
-from .models import Paper, Verdict
-from .serializers import PaperSerializer, PasteSerializer
+from .models import Paper, Topic, Verdict
+from .serializers import PaperSerializer, PasteSerializer, TopicSerializer
 
 # How each judge failure reaches the browser. A paper that cannot be fetched is the
 # user's to fix (400); the model being down or giving no valid verdict is ours (503/502).
@@ -35,6 +35,28 @@ def health(request):
 
 def error(message, kind, status_code):
     return Response({'error': message, 'kind': kind}, status=status_code)
+
+
+def topic_body(topic):
+    if topic is None:
+        return {'text': Topic.current_text(), 'updated_at': None, 'is_default': True}
+    return {'text': topic.text, 'updated_at': topic.created_at, 'is_default': False}
+
+
+@api_view(['GET', 'PUT'])
+def topic(request):
+    """GET: the current research topic. PUT {"text": "..."}: replace it (the old one is
+    kept in the history). Papers already judged keep the topic they were judged against."""
+    if request.method == 'GET':
+        return Response(topic_body(Topic.current()))
+    form = TopicSerializer(data=request.data)
+    if not form.is_valid():
+        return error(str(form.errors['text'][0]), 'invalid_topic', status.HTTP_400_BAD_REQUEST)
+    text = form.validated_data['text']
+    current = Topic.current()
+    if current is not None and current.text == text:
+        return Response(topic_body(current))
+    return Response(topic_body(Topic.objects.create(text=text)))
 
 
 class PaperList(generics.ListAPIView):

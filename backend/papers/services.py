@@ -10,7 +10,7 @@ from agent.arxiv_ids import InvalidArxivId, parse_arxiv_id
 from agent.judge import judge_paper
 from llm import ModelClient
 
-from .models import Paper, Verdict
+from .models import Paper, Topic, Verdict
 
 
 class AlreadyJudged(Exception):
@@ -52,7 +52,7 @@ def judge_and_save(text):
     if saved is not None:
         raise AlreadyJudged(saved)
 
-    topic = settings.RESEARCH_TOPIC
+    topic = Topic.current_text()
     result = judge_paper(text, topic=topic, model=make_model(), arxiv_client=make_arxiv_client())
     found = result.paper
     try:
