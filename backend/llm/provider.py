@@ -17,7 +17,6 @@ from .types import (
     Usage,
 )
 
-TIMEOUT_SECONDS = 60
 MAX_RETRIES = 3  # Groq's free tier allows only a few thousand tokens a minute
 MAX_WAIT_SECONDS = 30  # a longer wait means a daily limit, so waiting here will not help
 
@@ -69,7 +68,7 @@ class ChatProvider:
         self.settings = settings
         self.name = settings.name
         self.model = settings.model
-        self.http = http or httpx.Client(timeout=TIMEOUT_SECONDS)
+        self.http = http or httpx.Client(timeout=settings.timeout_seconds)
         self.sleep = sleep
         self.clock = clock
 
@@ -117,7 +116,9 @@ class ChatProvider:
                 response = self.http.post(url, json=body, headers=headers)
             except httpx.TimeoutException as error:
                 raise ModelError(
-                    self.name, TIMEOUT, f'No answer within {TIMEOUT_SECONDS} seconds.'
+                    self.name,
+                    TIMEOUT,
+                    f'No answer within {self.settings.timeout_seconds:.0f} seconds.',
                 ) from error
             except httpx.TransportError as error:
                 raise ModelError(self.name, UNAVAILABLE, self.cannot_connect()) from error

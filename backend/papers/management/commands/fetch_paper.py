@@ -10,6 +10,7 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
 from agent.arxiv import ArxivClient, FileCache, run_tool
+from papers.management.console import tolerate_unprintable_characters
 
 
 class Command(BaseCommand):
@@ -21,6 +22,7 @@ class Command(BaseCommand):
         parser.add_argument('--no-cache', action='store_true', help='Always ask arXiv.')
 
     def handle(self, *args, **options):
+        tolerate_unprintable_characters()
         cache = None if options['no_cache'] else FileCache(settings.ARXIV_CACHE_DIR)
         client = ArxivClient(cache=cache)
         started = time.monotonic()

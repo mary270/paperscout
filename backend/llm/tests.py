@@ -186,8 +186,11 @@ class ProviderErrorTests(TestCase):
         self.assertEqual(error.kind, MODEL_MISSING)
         self.assertIn('GROQ_MODEL', error.message)
 
-    def test_timeout(self):
-        self.assertEqual(self.error(GROQ, httpx.ReadTimeout('slow')).kind, TIMEOUT)
+    def test_timeout_names_the_providers_limit(self):
+        error = self.error(OLLAMA, httpx.ReadTimeout('slow'))
+
+        self.assertEqual(error.kind, TIMEOUT)
+        self.assertIn('within 60 seconds', error.message)
 
     def test_server_error(self):
         self.assertEqual(self.error(GROQ, (503, 'down')).kind, UNAVAILABLE)
@@ -317,6 +320,21 @@ class ConfigTests(TestCase):
 
         self.assertEqual((ollama.base_url, ollama.model), ('http://box:11434/v1', 'llama3.2:3b'))
         self.assertIn('GROQ_API_KEY', groq.problem)
+
+    def test_ollama_waits_longer_than_groq_by_default(self):
+        groq, ollama = providers_from_env({'GROQ_API_KEY': 'k'})
+
+        self.assertEqual((groq.timeout_seconds, ollama.timeout_seconds), (60.0, 180.0))
+
+    def test_ollama_timeout_from_the_environment(self):
+        (ollama,) = providers_from_env({'LLM_PROVIDERS': 'ollama', 'OLLAMA_TIMEOUT': '300'})
+
+        self.assertEqual(ollama.timeout_seconds, 300.0)
+
+    def test_a_bad_timeout_is_refused(self):
+        for value in ('soon', '0', '-5'):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, 'OLLAMA_TIMEOUT'):
+                providers_from_env({'LLM_PROVIDERS': 'ollama', 'OLLAMA_TIMEOUT': value})
 
     def test_unknown_provider_is_refused(self):
         with self.assertRaisesRegex(ValueError, 'unknown provider.*openai'):

@@ -103,3 +103,42 @@ requests, tested against a mocked arXiv response.
   refused before any request.
 - The "…" at the end of a cut-off abstract showed as `�` in the Windows console, so the
   command prints "..." instead.
+
+## Week 1, step 4: the judge (19 November 2026)
+
+**Prompt:** "Start step 4": the verdict as a Pydantic model (keep or skip, a score and a
+reason), the judge, a forced verdict tool, one retry, and tests against a mocked model.
+
+**What came back:**
+
+- `agent/verdict.py`: the `Verdict` model and the `give_verdict` tool, whose schema is
+  generated from the model. A keep with a score under 0.5 (or a skip at 0.5 or more) is
+  refused as a contradiction and sent back to the model.
+- `agent/judge.py`: fetch the paper, then ask for a verdict with `give_verdict` forced.
+  A plain-text answer, invalid JSON or a refused verdict goes back to the model once,
+  with what to fix. A second failure raises a clear error.
+- `python manage.py judge_paper <ids> [--provider groq|ollama]`: a live check.
+- `RESEARCH_TOPIC` setting, with my topic as the default.
+- 21 new tests with a scripted fake model and fake arXiv (96 backend tests in total).
+
+**What I changed or checked:**
+
+- Week 1 is a fixed path (fetch, then judge), not yet a loop where the model chooses tools.
+  The proposal's tool choices (library, corrections, saved papers) need Week 2's memory, so
+  the loop comes with them.
+- The abstract is wrapped in `<paper>` tags and the prompt says it is data, not
+  instructions, so an abstract cannot steer the judge.
+- **Crash found live:** Groq wrote a non-breaking hyphen (U+2011) in a reason, and printing
+  it crashed the command on the Windows console (cp1252). Both commands now print `?` for
+  characters the console cannot show. The verdict itself was fine.
+- **Timeout found live:** the first Ollama request timed out at 60 s while the model loaded
+  into memory. Each provider now has its own timeout; Ollama's is 180 s
+  (`OLLAMA_TIMEOUT`).
+- **First live comparison, five papers with known answers** (table in the README): Groq was
+  right on all five. `qwen2.5:3b` gave two invalid verdicts (it filled `give_verdict` with
+  the paper's title, abstract and categories, twice, even after being told what was
+  wrong), skipped Grad-CAM although the topic names it, and gave every paper a score of
+  0.00. I did not tune the prompt for the small model; the Week 3 eval will measure it on
+  50 papers, and a larger local model (for example `qwen2.5:7b`) is an option there.
+- Groq scored nnU-Net 0.80 on one run and 0.73 on the next, at temperature 0. Scores are
+  not exactly repeatable, so the eval should not depend on small score differences.
