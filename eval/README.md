@@ -19,6 +19,15 @@ before and after my corrections. The proposal, with Laraib's review:
 
 ## Step 1: label the candidates
 
+**The quick way: the labelling page.** With the backend running
+(`uv run python manage.py runserver 8020`), open **http://127.0.0.1:8020/label/**. It
+shows one paper at a time (title, abstract, the search that found it) with **Yes / No /
+Skip** (keys Y, N, S), an optional note and Undo. Each answer is written straight into
+`candidates.csv`. Papers come from the group with the fewest labels so far, so a short
+session gives a mix. The page only runs with `DJANGO_DEBUG=true`.
+
+**Or by hand:**
+
 Open `candidates.csv` in Excel or Google Sheets. For each paper, read the title and
 abstract (or open `url`) and fill in **`label`**:
 
