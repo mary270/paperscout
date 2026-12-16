@@ -12,9 +12,10 @@ import os
 from django.core.management.base import BaseCommand, CommandError
 
 from agent.judge import JudgeError
-from agent.loop import Tools, run_agent
+from agent.loop import run_agent
 from llm import ChatProvider, ModelClient, providers_from_env
 from papers import services
+from papers.agent_log import log_step
 from papers.management.console import tolerate_unprintable_characters
 from papers.models import Topic
 
@@ -33,18 +34,16 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         tolerate_unprintable_characters()
         model = self.model(options['provider'])
-        tools = Tools(
-            arxiv_client=services.make_arxiv_client(),
-            library_store=services.make_library(),
-            corrections_store=services.make_corrections(),
-            read_topic=Topic.current_text,
-        )
+        tools = services.make_tools()
+        fallback = services.make_fallback()
         self.stdout.write(f'Topic: {Topic.current_text()}\n')
 
         failures = 0
         for text in options['papers']:
             try:
-                result = run_agent(text, model=model, tools=tools)
+                result = run_agent(
+                    text, model=model, tools=tools, fallback=fallback, on_step=log_step
+                )
             except JudgeError as error:
                 failures += 1
                 self.stdout.write(self.style.ERROR(f'{text}: [{error.kind}] {error.message}\n'))
@@ -88,8 +87,11 @@ class Command(BaseCommand):
         usage = result.usage
         self.stdout.write(
             f'  {len(result.model_steps)} model calls ({result.provider} {result.model}), '
-            f'{result.latency_ms / 1000:.1f} s, {usage.input_tokens} in + '
-            f'{usage.output_tokens} out tokens\n'
+            f'{result.latency_ms / 1000:.1f} s ({result.rate_limit_wait_ms / 1000:.1f} s of it '
+            f'waiting for the rate limit), {usage.input_tokens} in + '
+            f'{usage.output_tokens} out tokens'
+            + (', fallback model used' if result.fallback_used else '')
+            + '\n'
         )
 
 

@@ -17,3 +17,12 @@ class FreshLibrary:
             patcher = mock.patch.object(services, name, return_value=value)
             patcher.start()
             self.addCleanup(patcher.stop)
+
+
+def agent_turns(verdict_arguments=None):
+    """A scripted agent run for API tests: read the paper, the topic and the library, then
+    give this verdict (by default the judge tests' GOOD keep)."""
+    from agent.tests.test_judge import GOOD
+    from agent.tests.test_loop import reading, turn, verdict
+
+    return reading(turn(verdict(verdict_arguments or GOOD)))

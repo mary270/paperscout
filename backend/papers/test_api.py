@@ -10,12 +10,12 @@ from django.urls import reverse
 from django.utils import timezone
 
 from agent import arxiv
-from agent.tests.test_judge import GOOD, PAPER, FakeArxiv, FakeModel, answer
+from agent.tests.test_judge import PAPER, FakeArxiv, FakeModel, answer
 from llm import ModelError
 
 from . import services
 from .models import Paper, Verdict
-from .test_support import FreshLibrary
+from .test_support import FreshLibrary, agent_turns
 
 TOPIC = 'Brain tumor segmentation in MRI.'
 SKIP = {
@@ -67,7 +67,7 @@ class PasteTests(FreshLibrary, TestCase):
             return self.client.post(self.url, {'paper': text}, content_type='application/json')
 
     def test_judges_and_saves_a_new_paper(self):
-        response = self.paste('https://arxiv.org/abs/2410.01234', answer(GOOD))
+        response = self.paste('https://arxiv.org/abs/2410.01234', *agent_turns())
 
         self.assertEqual(response.status_code, 201)
         body = response.json()
@@ -78,19 +78,23 @@ class PasteTests(FreshLibrary, TestCase):
         self.assertEqual(body['verdict']['decision'], 'keep')
         self.assertEqual(body['verdict']['score'], 0.92)
         self.assertEqual(body['verdict']['provider'], 'fake')
-        self.assertEqual(body['verdict']['input_tokens'], 500)
+        # Four model calls (fetch, topic, search, verdict), 400 input tokens each.
+        self.assertEqual(body['verdict']['input_tokens'], 1600)
+        self.assertEqual(body['verdict']['path'], 'clear')
+        self.assertFalse(body['verdict']['fallback_used'])
 
         paper = Paper.objects.get()
         self.assertEqual(paper.published.year, 2024)
         verdict = paper.verdicts.get()
-        self.assertEqual((verdict.topic, verdict.attempts, verdict.latency_ms), (TOPIC, 1, 100))
-        self.assertIn(TOPIC, self.model.requests[0]['system'])
+        self.assertEqual((verdict.topic, verdict.attempts), (TOPIC, 4))
+        self.assertEqual(len(verdict.run_id), 12)
 
-    def test_records_the_retry(self):
-        self.paste('2410.01234', answer(text='keep it'), answer(GOOD))
+    def test_records_every_model_call_including_a_text_answer(self):
+        self.paste('2410.01234', answer(text='keep it'), *agent_turns())
 
         verdict = Verdict.objects.get()
-        self.assertEqual((verdict.attempts, verdict.input_tokens), (2, 1000))
+        # One text answer (500 tokens) and the four agent calls (400 each).
+        self.assertEqual((verdict.attempts, verdict.input_tokens), (5, 2100))
 
     def test_a_saved_paper_comes_back_without_a_model_call(self):
         make_paper('2410.01234', title='Saved before')
@@ -111,7 +115,7 @@ class PasteTests(FreshLibrary, TestCase):
             mock.patch.object(services, 'find_saved', return_value=None),
             mock.patch.object(services.Paper.objects, 'create', side_effect=IntegrityError),
         ):
-            response = self.paste('2410.01234', answer(GOOD))
+            response = self.paste('2410.01234', *agent_turns())
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()['title'], 'Saved by the other request')
@@ -139,7 +143,7 @@ class PasteTests(FreshLibrary, TestCase):
             arxiv.ArxivError(arxiv.NOT_FOUND, 'arXiv has no paper with id 2401.99999.')
         )
 
-        response = self.paste('2401.99999', arxiv_client=missing)
+        response = self.paste('2401.99999', *agent_turns(), arxiv_client=missing)
 
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.json()['kind'], 'fetch_failed')

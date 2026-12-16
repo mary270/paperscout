@@ -50,3 +50,5 @@ class ChatResult:
     finish_reason: str | None = None
     # Errors from providers tried before this one, so a trace can show the failover.
     failed_over_from: list[ModelError] = field(default_factory=list)
+    # Part of latency_ms spent waiting because the provider said "too many requests" (429).
+    rate_limit_wait_ms: int = 0

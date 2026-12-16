@@ -135,6 +135,13 @@ E2E_FAKES = env('PAPERSCOUT_E2E', 'false').lower() == 'true'
 if E2E_FAKES and not DEBUG:
     raise ImproperlyConfigured('PAPERSCOUT_E2E=true is only allowed with DJANGO_DEBUG=true.')
 
+# The agent's step log, one JSON line per step (papers/agent_log.py). Off in tests.
+AGENT_LOG = None if TESTING else Path(env('AGENT_LOG', str(BASE_DIR / 'logs' / 'agent.jsonl')))
+
+# The fallback model, on Groq: it continues a run after the main model gives two invalid
+# verdicts. A different model family from the main one, so it fails differently.
+LLM_FALLBACK_MODEL = env('LLM_FALLBACK_MODEL', 'qwen/qwen3.8-27b')
+
 # Tests and the Playwright run keep the library in memory with the hash embedding, so they
 # never open the real library or download the embedding model.
 LIBRARY_IN_MEMORY = TESTING or E2E_FAKES

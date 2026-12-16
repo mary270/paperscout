@@ -232,6 +232,23 @@ class RateLimitTests(TestCase):
         self.assertEqual(sleeps, [2.0])
         self.assertEqual(len(requests), 2)
 
+    def test_records_how_long_it_waited(self):
+        chat, _, _ = provider(
+            GROQ,
+            (429, 'x', {'retry-after': '2'}),
+            (429, 'x', {'retry-after': '3'}),
+            (200, completion()),
+        )
+
+        result = chat.chat([{'role': 'user', 'content': 'x'}])
+
+        self.assertEqual(result.rate_limit_wait_ms, 5000)
+
+    def test_no_wait_is_zero(self):
+        chat, _, _ = provider(GROQ, (200, completion()))
+
+        self.assertEqual(chat.chat([{'role': 'user', 'content': 'x'}]).rate_limit_wait_ms, 0)
+
     def test_backs_off_when_no_wait_is_given(self):
         chat, _, sleeps = provider(GROQ, (429, 'x'), (429, 'x'), (200, completion()))
 

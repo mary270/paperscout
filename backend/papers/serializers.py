@@ -18,6 +18,8 @@ class VerdictSerializer(serializers.ModelSerializer):
             'input_tokens',
             'output_tokens',
             'latency_ms',
+            'path',
+            'fallback_used',
             'created_at',
         ]
 

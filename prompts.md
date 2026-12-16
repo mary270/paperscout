@@ -412,3 +412,59 @@ tools, with hooks enforcing four rules, and path tests against a scripted model.
   `near_copy`). Three tests pin it, one with that exact short search. The run also shows
   that near-copy detection depends on the model passing the full title and abstract; in
   W2-5b the loop will supply the fetched paper's text itself.
+
+## Week 2, W2-5b: the agent on the page, cheaper, with a fallback (23 November 2026)
+
+**Prompt:** "Start W2-5b": the fallback model after two invalid verdicts, the page switched
+to the agent, shorter tool results, the loop passing the paper's text itself, and a JSONL
+log with each call's time.
+
+**What came back:**
+
+- **The paper-bound tools take no arguments.** `search_library`,
+  `find_similar_corrections` and `compare_with_saved` get the fetched paper from the loop,
+  so the abstract is not repeated, and the W2-5a bug (a shortened search text) cannot
+  happen.
+- **Short results for the model**, full results kept in each step.
+- **Read before verdict:** fetch and topic must succeed, and the library search must be
+  tried.
+- **Fallback:** `qwen/qwen3.8-27b` on Groq continues the same conversation after two
+  invalid verdicts.
+- **Rate limit:** `ChatResult.rate_limit_wait_ms` records time spent waiting on 429s.
+- **Log:** `papers/agent_log.py` writes every step to `backend/logs/agent.jsonl`.
+- **Page:** `judge_and_save` runs the agent. Near-copies are now found by the agent's
+  `search_library` instead of a code check before it, so the duplicate path shows in the
+  trace. A library entry with no database row returns 409 "run library sync".
+- `Verdict` records `path`, `run_id` and `fallback_used`; the card says when a paper was
+  unclear or the fallback was used.
+- The Playwright stand-in model plays the agent's turns.
+- 27 new backend tests (278 in total), 1 new frontend test (28); both Playwright tests
+  pass.
+
+**What I changed or checked:**
+
+- **A budget bug found by a test:** "budget spent" was only marked when the next tool was
+  blocked, so an unclear verdict straight after the last allowed call was sent to fetch
+  evidence the budget no longer allowed. It is now marked as soon as the budget is used.
+- **A design conflict:** requiring the library search to *succeed* would let a broken
+  library block every verdict, breaking the W2-2 promise. It now only has to be tried.
+- **Groq's `tool_use_failed`, found live:** Groq refused a whole request (400) when the
+  model wrote text instead of the required tool call, and the run failed as if Groq were
+  down. It now gets one reminder, like a text answer; a second ends the run as an invalid
+  verdict, not an outage.
+- **Measured on the same papers:**
+
+  | Path | W2-5a | W2-5b |
+  | --- | --- | --- |
+  | Unclear | 16,881 to 19,669 tokens, 37 to 149 s | 10,195 tokens, 11 s |
+  | Clear | 11,425 tokens | 5,680 tokens, 5.6 s |
+  | Duplicate | 4,982 tokens | 3,640 to 3,719 tokens |
+
+- **The slow part is the rate limit, now measured:** in one duplicate run, 9.0 of 12.8 s
+  were spent waiting for Groq's per-minute token limit.
+- **The model is not consistent on a borderline paper:** "Answer or Defer?" got skip 0.34
+  in W2-5a and keep 0.60 now. That is what corrections and the eval are for.
+- Seven existing API tests changed because they encoded the one-call judge: token counts
+  (4 model calls), the topic now read through `get_topic` rather than the system prompt,
+  near-copies found by the agent (3 model calls, no verdict), and one test that deleted a
+  paper from the database but not from the library.

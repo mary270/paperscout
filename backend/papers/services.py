@@ -1,6 +1,7 @@
-"""Judging a pasted paper and saving the result. The views call this; tests replace
-`make_model`, `make_arxiv_client` and `make_library`, so no request leaves the machine."""
+"""Judging a pasted paper with the agent and saving the result. The views call this;
+tests replace the make_* functions, so no request leaves the machine."""
 
+import dataclasses
 import logging
 from functools import cache
 
@@ -8,12 +9,12 @@ from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.utils.dateparse import parse_datetime
 
-from agent import arxiv
 from agent.arxiv import ArxivClient, FileCache
 from agent.arxiv_ids import InvalidArxivId, parse_arxiv_id
-from agent.judge import FETCH_FAILED, JudgeError, judge_paper
-from llm import ModelClient
+from agent.loop import Tools, run_agent
+from llm import ChatProvider, ModelClient, providers_from_env
 
+from .agent_log import log_step
 from .models import Correction, Paper, Topic, Verdict
 
 log = logging.getLogger(__name__)
@@ -119,35 +120,6 @@ def find_saved(text):
     return Paper.objects.filter(arxiv_id=arxiv_id.base).first()
 
 
-def check_library(found):
-    """Raise AlreadyJudged when `found` is a near-copy of a saved paper.
-
-    The library is a helper, not the record: if it cannot be searched, the paper is judged
-    as usual and the problem is logged (python manage.py library sync rebuilds it).
-    """
-    try:
-        match = make_library().find_duplicate(
-            arxiv_id=found.arxiv_id, title=found.title, abstract=found.abstract
-        )
-    except Exception:  # noqa: BLE001 - judging must not depend on the library
-        log.exception('Library search failed for %s; judging without it.', found.arxiv_id)
-        return
-    if match is None:
-        return
-    saved = Paper.objects.filter(arxiv_id=match.arxiv_id).first()
-    if saved is None:
-        log.warning('Library has %s but the database does not; run library sync.', match.arxiv_id)
-        return
-    raise AlreadyJudged(
-        saved,
-        duplicate={
-            'pasted_arxiv_id': found.arxiv_id,
-            'pasted_title': found.title,
-            'similarity': round(match.similarity, 3),
-        },
-    )
-
-
 def add_to_library(paper, decision, reason=''):
     try:
         make_library().add(
@@ -161,27 +133,65 @@ def add_to_library(paper, decision, reason=''):
         log.exception('Could not add %s to the library; run library sync.', paper.arxiv_id)
 
 
-def judge_and_save(text):
-    """Judge the paper behind `text` and save it with its verdict.
+class LibraryOutOfSync(Exception):
+    """The library reports a duplicate the database does not have."""
 
-    Raises AlreadyJudged when it is saved already or is a near-copy of a saved paper (no
-    model call is made), InvalidArxivId for text that is not an arXiv id or link, and
-    JudgeError when fetching or judging fails.
+
+def make_fallback():
+    """The fallback model, or None (no Groq key, or the Playwright run)."""
+    if settings.E2E_FAKES:
+        return None
+    groq = next((s for s in providers_from_env() if s.name == 'groq'), None)
+    if groq is None or groq.problem or not settings.LLM_FALLBACK_MODEL:
+        return None
+    return ChatProvider(dataclasses.replace(groq, model=settings.LLM_FALLBACK_MODEL))
+
+
+def make_tools():
+    return Tools(
+        arxiv_client=make_arxiv_client(),
+        library_store=make_library(),
+        corrections_store=make_corrections(),
+        read_topic=Topic.current_text,
+    )
+
+
+def judge_and_save(text):
+    """Judge the paper behind `text` with the agent and save it with its verdict.
+
+    Raises AlreadyJudged when it is saved already or the agent finds it is a duplicate,
+    InvalidArxivId for text that is not an arXiv id or link, JudgeError when fetching or
+    judging fails, and LibraryOutOfSync when the library and the database disagree.
     """
     saved = find_saved(text)
     if saved is not None:
         raise AlreadyJudged(saved)
 
-    arxiv_client = make_arxiv_client()
-    fetched = arxiv.run_tool(arxiv_client, {'paper': text})
-    if not fetched['ok']:
-        raise JudgeError(FETCH_FAILED, fetched['error'])
-    check_library(arxiv.Paper(**fetched['paper']))
-
-    # The judge fetches again; the cache answers, so arXiv is asked only once.
     topic = Topic.current_text()
-    result = judge_paper(text, topic=topic, model=make_model(), arxiv_client=arxiv_client)
+    result = run_agent(
+        text,
+        model=make_model(),
+        tools=make_tools(),
+        fallback=make_fallback(),
+        on_step=log_step,
+    )
     found = result.paper
+
+    if result.outcome == 'duplicate':
+        duplicate = result.duplicate
+        original = Paper.objects.filter(arxiv_id=duplicate['arxiv_id']).first()
+        if original is None:
+            raise LibraryOutOfSync(duplicate['arxiv_id'])
+        raise AlreadyJudged(
+            original,
+            duplicate={
+                'pasted_arxiv_id': found.arxiv_id,
+                'pasted_title': found.title,
+                'similarity': duplicate['similarity'],
+                'why': duplicate.get('why'),
+            },
+        )
+
     try:
         with transaction.atomic():
             paper = Paper.objects.create(
@@ -205,10 +215,13 @@ def judge_and_save(text):
                 topic=topic,
                 provider=result.provider,
                 model=result.model,
-                attempts=len(result.attempts),
+                attempts=len(result.model_steps),
                 input_tokens=result.usage.input_tokens,
                 output_tokens=result.usage.output_tokens,
-                latency_ms=sum(a.latency_ms for a in result.attempts),
+                latency_ms=result.latency_ms,
+                path=result.path,
+                run_id=result.run_id,
+                fallback_used=result.fallback_used,
             )
     except IntegrityError:
         # The same paper was pasted twice at once, and the other request saved it first.
@@ -221,6 +234,7 @@ __all__ = [
     'AlreadyJudged',
     'CorrectionRefused',
     'InvalidArxivId',
+    'LibraryOutOfSync',
     'correct_paper',
     'find_saved',
     'judge_and_save',

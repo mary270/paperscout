@@ -8,11 +8,11 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from agent import topic as topic_tool
-from agent.tests.test_judge import GOOD, FakeArxiv, FakeModel, answer
+from agent.tests.test_judge import FakeArxiv, FakeModel
 
 from . import services
 from .models import Topic, Verdict
-from .test_support import FreshLibrary
+from .test_support import FreshLibrary, agent_turns
 
 STARTING = 'Starting topic: brain tumor segmentation in MRI with deep learning.'
 NEW = 'Meningioma detection in contrast-enhanced MRI, with explainable deep learning.'
@@ -85,10 +85,19 @@ class TopicApiTests(TestCase):
         self.assertEqual(self.client.post(self.url, {'text': NEW}).status_code, 405)
 
 
+def topic_told(model):
+    """What get_topic told the scripted model, from the last request it received."""
+    import json
+
+    messages = model.requests[-1]['messages']
+    results = [json.loads(m['content']) for m in messages if m['role'] == 'tool']
+    return next(r['topic'] for r in results if 'topic' in r)
+
+
 @override_settings(RESEARCH_TOPIC=STARTING)
 class JudgeUsesTheStoredTopicTests(FreshLibrary, TestCase):
     def paste(self, text):
-        model = FakeModel(answer(GOOD))
+        model = FakeModel(*agent_turns())
         with (
             mock.patch.object(services, 'make_model', return_value=model),
             mock.patch.object(services, 'make_arxiv_client', return_value=FakeArxiv()),
@@ -105,10 +114,13 @@ class JudgeUsesTheStoredTopicTests(FreshLibrary, TestCase):
         from .models import Paper
 
         Paper.objects.all().delete()
+        # Clear the library too: otherwise the agent rightly finds the paper is saved.
+        self.library.remove('2410.01234')
         second = self.paste('2410.01234')
 
-        self.assertIn(STARTING, first.requests[0]['system'])
-        self.assertIn(NEW, second.requests[0]['system'])
+        # The model reads the topic with get_topic (the second tool it calls).
+        self.assertEqual(topic_told(first), STARTING)
+        self.assertEqual(topic_told(second), NEW)
         self.assertEqual(Verdict.objects.get().topic, NEW)
 
     def test_a_verdict_keeps_the_topic_it_was_judged_against(self):
