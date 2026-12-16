@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 
 import { listPapers } from './api.js'
 import ApiStatus from './components/ApiStatus.jsx'
+import AskResult from './components/AskResult.jsx'
 import PasteBox from './components/PasteBox.jsx'
 import ReadingList from './components/ReadingList.jsx'
 import TopicPanel from './components/TopicPanel.jsx'
@@ -16,6 +17,9 @@ export default function App() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [notice, setNotice] = useState(null)
+  const [askResult, setAskResult] = useState(null)
+  // Bumped after a request that may have judged new papers, so the list is read again.
+  const [listVersion, setListVersion] = useState(0)
   const [highlightId, setHighlightId] = useState(null)
 
   // The first page for the current filter. `loading` is set by whatever changed the filter,
@@ -34,7 +38,14 @@ export default function App() {
     return () => {
       current = false
     }
-  }, [filter])
+  }, [filter, listVersion])
+
+  function handleAsked(result) {
+    setNotice(null)
+    setHighlightId(null)
+    setAskResult(result)
+    if (result.results.some((r) => r.status === 'judged')) setListVersion((v) => v + 1)
+  }
 
   function changeFilter(value) {
     if (value === filter) return
@@ -131,13 +142,15 @@ export default function App() {
         </div>
 
         <div className="mt-8">
-          <PasteBox onJudged={handleJudged} />
+          <PasteBox onJudged={handleJudged} onAsked={handleAsked} />
           {notice && (
             <p role="status" className="mx-auto mt-3 max-w-2xl text-center text-sm text-accent">
               {notice}
             </p>
           )}
         </div>
+
+        {askResult && <AskResult result={askResult} onClose={() => setAskResult(null)} />}
 
         <ReadingList
           papers={list.papers}
