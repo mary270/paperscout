@@ -1,0 +1,31 @@
+@import 'tailwindcss';
+
+/* Visual style: an editorial look with lots of white space. Epilogue for headings, Pontano
+   Sans for text, charcoal ink on white, one purple accent, pill-shaped buttons. The fonts
+   load from Google Fonts in index.html. */
+@theme {
+  --font-heading: 'Epilogue', system-ui, sans-serif;
+  --font-sans: 'Pontano Sans', system-ui, sans-serif;
+
+  --color-ink: #2f2e30;
+  --color-muted: #6b6a6e;
+  --color-line: #e7e5ea;
+  --color-paper: #ffffff;
+  --color-accent: #7237eb;
+  --color-accent-soft: #f1ebfd;
+  --color-good: #1f7a4d;
+  --color-bad: #b42318;
+}
+
+body {
+  @apply bg-paper font-sans text-ink antialiased;
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3 {
+  @apply font-heading font-medium;
+  letter-spacing: -0.02em;
+}

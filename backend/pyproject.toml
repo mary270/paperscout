@@ -1,0 +1,25 @@
+[project]
+name = "paperscout-backend"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "django==6.1.1",
+    "djangorestframework==3.18.3",
+    "python-dotenv==1.2.3",
+]
+
+[dependency-groups]
+dev = [
+    "ruff==0.16.9",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["migrations"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "DJ"]
+
+[tool.ruff.format]
+quote-style = "single"
