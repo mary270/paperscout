@@ -17,7 +17,7 @@ Phase 3 project for the Arbisoft internship (web track). The proposal was approv
 | --- | --- | --- |
 | 1 | Scaffold, model interface (Groq and Ollama), paste a link and get a verdict | Done: paste to verdict end to end, with a Playwright test. Eval candidates collected and labelled |
 | 2 | Memory, corrections, the unclear path, retry and fallback, trace view | Done: memory, library, corrections, the agent loop, fallback, trace view, paper at a glance; 95% test coverage at the time |
-| 3 | Supervisor, digest, MCP server, eval on both models, deployment | Supervisor, digest, Ask box, labelling page, a 20-paper pilot eval on Groq, and the MCP server done. Deployment: a public link from my laptop (Cloudflare tunnel) and a Dockerfile for a host. Cut for the deadline: the full eval on both models |
+| 3 | Supervisor, digest, MCP server, eval on both models, deployment | Supervisor, digest, Ask box, labelling page, the eval (two pilots, the full eval on 49 papers, a second model on the pilot), and the MCP server done. Deployment: a public link from my laptop (Cloudflare tunnel) and a Dockerfile for a host. Not done: the full eval on the second model |
 | Final | Code freeze, README, presentation, demo video | Not started |
 
 ## Architecture
@@ -430,26 +430,42 @@ November 2026); I labelled 49 of them by hand. `manage.py run_eval` judges a cor
 set (recording a correction wherever the agent disagrees with my label), then a held-out
 set with an empty memory and again with those corrections.
 
-Groq's free tier only allowed a **pilot** before the deadline: 10 correction papers and 10
-held-out papers (5 relevant), on `openai/gpt-oss-120b`. I ran it twice:
+I first ran a 20-paper **pilot** twice (10 correction papers, 10 held-out papers), then
+the **full eval** on all 49 papers, all on `openai/gpt-oss-120b`, and the pilot again on a
+second model, `qwen/qwen3.8-27b`.
 
-| Held-out set | Precision | Recall | F1 | Accuracy |
+**Full eval, all 29 held-out papers (5 relevant), strict labels:**
+
+| Held-out set (29) | Precision | Recall | F1 | Accuracy |
+| --- | --- | --- | --- | --- |
+| Before corrections | 0.38 | 1.00 | 0.56 | 21 of 29 |
+| After corrections | 0.71 | 1.00 | 0.83 | 27 of 29 |
+
+It never missed a relevant paper. Before, it kept 8 papers close to my topic (brain MRI
+without tumours, general medical-imaging tools); after the correction phase (20 papers
+saved with my labels, 2 corrections), 6 of those 8 became right skips and no decision
+changed the other way. One run per paper, so the size of the effect needs repeated runs.
+
+**The pilots:**
+
+| Held-out pilot (10) | Precision | Recall | F1 | Accuracy |
 | --- | --- | --- | --- | --- |
 | Run 1 (broad labels), before | 0.67 | 0.50 | 0.57 | 6 of 9 (1 run failed) |
 | Run 1 (broad labels), after | 0.33 | 0.20 | 0.25 | 4 of 10 |
 | Run 2 (strict labels), before | 0.71 | 1.00 | 0.83 | 8 of 10 |
 | Run 2 (strict labels), after | 0.83 | 1.00 | 0.91 | 9 of 10 |
+| Qwen (strict labels), before | 1.00 | 0.80 | 0.89 | 9 of 10 |
+| Qwen (strict labels), after | 1.00 | 0.80 | 0.89 | 9 of 10 |
 
-- **Run 1:** the corrections did not help. Only two decisions changed, both to wrong. The
-  agent's reasons showed why: my labels were broader than my topic text (I had said yes
-  to prostate MRI and chest X-ray Grad-CAM papers).
+- **Run 1:** the corrections did not help. The agent's reasons showed why: my labels were
+  broader than my topic text (I had said yes to prostate MRI and chest X-ray Grad-CAM
+  papers).
 - **Run 2:** I made the labels strict (yes only for brain tumour detection or
-  segmentation in MRI), changed 13 labels with a note on each, and ran it again. One
-  decision changed, from a wrong keep to a right skip.
+  segmentation in MRI), changed 13 labels with a note on each, and ran it again.
+- **Qwen** makes the opposite mistake to gpt-oss-120b: no wrong keeps, but it missed one
+  relevant paper.
 
-With ten papers and one run each, one paper is the whole difference, so I claim only
-that it moved the right way. Details, and how to run it:
-[eval/README.md](eval/README.md).
+Details, and how to run it: [eval/README.md](eval/README.md).
 
 ## MCP server
 

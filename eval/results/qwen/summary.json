@@ -1,0 +1,71 @@
+{
+  "correction": {
+    "papers": 10,
+    "errors": 0,
+    "tp": 4,
+    "fp": 1,
+    "fn": 0,
+    "tn": 5,
+    "precision": 0.8,
+    "recall": 1.0,
+    "f1": 0.889,
+    "accuracy": 0.9,
+    "unclear_paths": 2,
+    "fallback_used": 0,
+    "tokens": 74236,
+    "seconds": 448.8,
+    "rate_limit_wait_seconds": 404.0
+  },
+  "before": {
+    "papers": 10,
+    "errors": 0,
+    "tp": 4,
+    "fp": 0,
+    "fn": 1,
+    "tn": 5,
+    "precision": 1.0,
+    "recall": 0.8,
+    "f1": 0.889,
+    "accuracy": 0.9,
+    "unclear_paths": 2,
+    "fallback_used": 0,
+    "tokens": 70044,
+    "seconds": 373.9,
+    "rate_limit_wait_seconds": 330.0
+  },
+  "after": {
+    "papers": 10,
+    "errors": 0,
+    "tp": 4,
+    "fp": 0,
+    "fn": 1,
+    "tn": 5,
+    "precision": 1.0,
+    "recall": 0.8,
+    "f1": 0.889,
+    "accuracy": 0.9,
+    "unclear_paths": 3,
+    "fallback_used": 0,
+    "tokens": 78432,
+    "seconds": 538.0,
+    "rate_limit_wait_seconds": 490.0
+  },
+  "changed": [
+    {
+      "arxiv_id": "2611.11071",
+      "title": "NanoNet: Ultra-Lightweight Network for MRI Brain Tumor Classification toward Edge AI",
+      "label": "yes",
+      "before": "keep 0.60",
+      "after": "skip 0.45",
+      "now_right": false
+    },
+    {
+      "arxiv_id": "2611.11833",
+      "title": "Answer or Defer? Testing VLMs' Stated Confidence on Brain MRI",
+      "label": "yes",
+      "before": "skip 0.35",
+      "after": "keep 0.60",
+      "now_right": true
+    }
+  ]
+}

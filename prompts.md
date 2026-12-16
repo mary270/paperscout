@@ -735,3 +735,39 @@ that builds the React page and serves it from Django with WhiteNoise, my saved p
 - Ran it in production mode on my laptop (`DJANGO_DEBUG=false`, the Dockerfile's build
   steps in a temporary folder): the page, the API with the 9 seeded papers, the admin's
   static files, and the labelling page hidden (404).
+
+## Week 3: the full eval and a second model (27 and 28 November 2026)
+
+**Prompt:** run the full eval (all 78 runs) with the strict labels, and the pilot on a
+second model, as the proposal asks for two models.
+
+**What came back:** the same `run_eval` command with `--results eval/results/full/` and,
+for the second model, `GROQ_MODEL=qwen/qwen3.8-27b run_eval --pilot --results
+eval/results/qwen/`. Groq counts its limits per model, so Qwen ran while gpt-oss-120b
+waited for its daily limit.
+
+**What I changed or checked:**
+
+- **The daily limit, not the per-minute one, set the pace.** After 51 runs Groq asked for
+  waits of 16 to 18 minutes, longer than the 15 the eval waits inside a request, and the
+  wait barely shrank: the budget frees up 24 hours after the tokens were used. The command
+  stops without recording the paper and resumes; a shell loop retried it every 5 minutes.
+  My first loop gave up after about 3 hours, so I gave the second one 25 hours. Connection
+  drops stopped it a few times too. It finished the next evening: 571,300 tokens, no failed
+  runs.
+- **The result on all 29 held-out papers:** before, recall 1.00 but 8 near-topic keeps
+  (precision 0.38); after, 6 of those 8 became right skips and nothing changed the other
+  way (precision 0.71, 27 of 29). I checked what the model sees: `search_library` returns
+  the closest saved papers with their decision and reason, so the 20 correction-set papers
+  saved with my labels reach every path, not only the unclear one. Four of the six changes
+  took the clear path. So I credit the memory from the correction phase, not the two
+  corrections alone.
+- **What I do not claim:** one run per paper, and before and after ran on different days.
+  6 of 6 changes in one direction would happen about 3% of the time by chance, but the
+  size of the effect needs repeated runs.
+- **Qwen** made the opposite mistake to gpt-oss-120b on the pilot: precision 1.00, recall
+  0.80, 9 of 10 before and after. gpt-oss-120b stays the main model, because a missed paper
+  costs a researcher more than an extra abstract.
+- **A rounding detail:** the printed table showed precision 0.39 for 5 of 13 (0.385),
+  because `summary.json` rounds to three places and the table rounds again. The docs and
+  slides use 0.38.
